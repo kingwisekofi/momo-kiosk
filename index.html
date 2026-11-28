@@ -129,7 +129,7 @@
           <input
             type="text"
             id="shopIdInput"
-            placeholder="e.g. demo_shop or kwame_momo_01"
+            placeholder="e.g. focused_wise_01 or demo_shop"
             class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none font-mono text-base font-semibold text-slate-900 transition"
           />
         </div>
@@ -954,7 +954,7 @@
     </div>
   </div>
 
-  <!-- Modal: Shop Settings -->
+  <!-- Modal: Shop Settings (Includes Switching / Creating Real Shop ID) -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
@@ -962,6 +962,21 @@
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
       <div class="space-y-4">
+        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+          <label for="setShopIdInput" class="block text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-1">
+            Shop Code / ID (Change to move off demo_shop)
+          </label>
+          <input
+            type="text"
+            id="setShopIdInput"
+            placeholder="e.g. focused_wise_01"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white font-mono text-sm font-bold text-slate-900"
+          />
+          <p class="text-[11px] text-emerald-800 mt-1">
+            Letters, numbers, and underscores only. Switching to a new code starts a fresh live shop.
+          </p>
+        </div>
+
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Shop Display Name</label>
           <input type="text" id="setShopNameInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900" />
@@ -1067,13 +1082,8 @@
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, update, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    /**
-     * =========================================================================
-     * A. FIREBASE CLOUD CONFIGURATION (LIVE PRODUCTION KEYS)
-     * =========================================================================
-     */
     const firebaseConfig = {
       apiKey: "AIzaSyCuQRMZ5rc_6a7ydoQYA1V4O2GV0S7jQVU",
       authDomain: "momo-kiosk-live.firebaseapp.com",
@@ -1085,30 +1095,19 @@
       measurementId: "G-4QL9BXT3NV"
     };
 
-    /**
-     * =========================================================================
-     * B. EDITABLE GHANA MOMO TARIFF & P- SERVICE CHARGE ENGINE
-     * =========================================================================
-     */
     const TARIFF_CONFIG = {
-      // Government E-Levy (Repealed = 0; toggleable via config or shop settings)
       eLevyRate: 0,
-
-      // Tiered schedule used for Cash Out telco charge and Cash In / Transfer P- Service Charge
-      // GHS 0.50 up to GHS 50 | 1% from GHS 50.01 to GHS 1,999.99 | GHS 20.00 cap from GHS 2,000+
       tieredCashFee: {
         minTierMax: 50.00,
         minTierFlatFee: 0.50,
-        midTierRate: 0.01,       // 1%
+        midTierRate: 0.01,
         capThreshold: 2000.00,
         capFlatFee: 20.00
       },
-
-      // Estimated Agent Commission for Cash Out only (Cash In & Transfer commissions excluded)
       agentCommission: {
         minTierMax: 50.00,
         minTierFlat: 0.20,
-        midTierRate: 0.004,      // 0.4% from GHS 50.01 to 1,999.99
+        midTierRate: 0.004,
         capThreshold: 2000.00,
         capFlat: 8.00
       }
@@ -1144,8 +1143,6 @@
       }
 
       if (txType === 'CASH_IN' || txType === 'TRANSFER') {
-        // Same rule applied to both Cash In and Transfer:
-        // Telco Service Charge is 0 (separated) and P- Service Charge follows the tiered schedule
         telcoFee = 0;
         personalServiceCharge = computeTieredSchedule(amt);
         agentCommission = 0;
@@ -1185,15 +1182,13 @@
       };
     }
 
-    /**
-     * =========================================================================
-     * C. APPLICATION STATE & MULTI-TENANT ROUTING
-     * =========================================================================
-     */
+    function sanitizeShopCode(raw) {
+      return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
-    const rawShopParam = urlParams.get('shop');
-    const shopId = rawShopParam ? rawShopParam.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') : '';
-    const mode = urlParams.get('mode') === 'attendant' ? 'attendant' : 'client';
+    const initialShopId = sanitizeShopCode(urlParams.get('shop'));
+    const initialMode = urlParams.get('mode') === 'attendant' ? 'attendant' : 'client';
 
     const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
     let db = null;
@@ -1210,23 +1205,29 @@
       return `${y}-${m}-${d}`;
     }
 
-    const state = {
-      shopId,
-      mode,
-      todayKey: getTodayDateKey(),
-      settings: {
-        shopName: "Kwame's Express MoMo Point",
+    function getDefaultFloatsForShop(code) {
+      if (code === 'demo_shop') {
+        return { cash: 5000, MTN: 8000, Telecel: 4000, AT: 2500 };
+      }
+      return { cash: 0, MTN: 0, Telecel: 0, AT: 0 };
+    }
+
+    function getDefaultSettingsForShop(code) {
+      return {
+        shopName: code === 'demo_shop' ? "Kwame's Express MoMo Point" : code.replace(/[_-]+/g, ' ').toUpperCase(),
         pin: "1234",
         active: true,
         ownerWhatsApp: "233240000000",
         eLevyRate: TARIFF_CONFIG.eLevyRate
-      },
-      floats: {
-        cash: 5000,
-        MTN: 8000,
-        Telecel: 4000,
-        AT: 2500
-      },
+      };
+    }
+
+    const state = {
+      shopId: initialShopId,
+      mode: initialMode,
+      todayKey: getTodayDateKey(),
+      settings: getDefaultSettingsForShop(initialShopId || 'demo_shop'),
+      floats: getDefaultFloatsForShop(initialShopId || 'demo_shop'),
       transactions: {},
       kiosk: {
         network: 'MTN',
@@ -1244,33 +1245,50 @@
     };
     window.state = state;
 
-    /**
-     * =========================================================================
-     * D. DATA SYNC ABSTRACTION LAYER (Firebase RTDB + LocalStorage Fallback)
-     * =========================================================================
-     */
     let activeStorageListener = null;
+    let activeFirebaseRefs = [];
 
     function getLocalKey(branch) {
       return `momo_shop_${state.shopId}_${branch}`;
     }
 
+    function cleanupListeners() {
+      if (activeStorageListener) {
+        window.removeEventListener('storage', activeStorageListener);
+        activeStorageListener = null;
+      }
+      if (isFirebaseConfigured && activeFirebaseRefs.length > 0) {
+        activeFirebaseRefs.forEach(r => off(r));
+        activeFirebaseRefs = [];
+      }
+    }
+
     function initDataStore() {
+      cleanupListeners();
+
       const syncText = isFirebaseConfigured ? "Live Cloud Sync" : "Local Demo Sync";
       const kBadge = document.getElementById('kioskSyncBadge');
       const dBadge = document.getElementById('dashSyncBadge');
       if (kBadge) kBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ${syncText}`;
       if (dBadge) dBadge.textContent = syncText;
 
+      const defaultSettings = getDefaultSettingsForShop(state.shopId);
+      const defaultFloats = getDefaultFloatsForShop(state.shopId);
+      state.settings = { ...defaultSettings };
+      state.floats = { ...defaultFloats };
+      state.transactions = {};
+
       if (isFirebaseConfigured) {
         const settingsRef = ref(db, `shops/${state.shopId}/settings`);
         const floatsRef = ref(db, `shops/${state.shopId}/floats/${state.todayKey}`);
         const txRef = ref(db, `shops/${state.shopId}/transactions`);
+        activeFirebaseRefs = [settingsRef, floatsRef, txRef];
 
         onValue(settingsRef, (snap) => {
           if (snap.exists()) {
-            state.settings = { ...state.settings, ...snap.val() };
+            state.settings = { ...defaultSettings, ...snap.val() };
           } else {
+            state.settings = { ...defaultSettings };
             set(settingsRef, state.settings);
           }
           onStateUpdated();
@@ -1278,8 +1296,15 @@
 
         onValue(floatsRef, (snap) => {
           if (snap.exists()) {
-            state.floats = { ...state.floats, ...snap.val() };
+            const val = snap.val();
+            state.floats = {
+              cash: Number(val.cash) || 0,
+              MTN: Number(val.MTN) || 0,
+              Telecel: Number(val.Telecel) || 0,
+              AT: Number(val.AT) || 0
+            };
           } else {
+            state.floats = { ...defaultFloats };
             set(floatsRef, state.floats);
           }
           onStateUpdated();
@@ -1293,9 +1318,6 @@
 
       } else {
         loadFromLocalStorage();
-        if (activeStorageListener) {
-          window.removeEventListener('storage', activeStorageListener);
-        }
         activeStorageListener = (e) => {
           if (e.key && e.key.startsWith(`momo_shop_${state.shopId}_`)) {
             loadFromLocalStorage();
@@ -1306,17 +1328,28 @@
     }
 
     function loadFromLocalStorage() {
+      const defaultSettings = getDefaultSettingsForShop(state.shopId);
+      const defaultFloats = getDefaultFloatsForShop(state.shopId);
+
       const savedSettings = localStorage.getItem(getLocalKey('settings'));
       if (savedSettings) {
-        state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+        state.settings = { ...defaultSettings, ...JSON.parse(savedSettings) };
       } else {
+        state.settings = { ...defaultSettings };
         localStorage.setItem(getLocalKey('settings'), JSON.stringify(state.settings));
       }
 
       const savedFloats = localStorage.getItem(getLocalKey(`floats_${state.todayKey}`));
       if (savedFloats) {
-        state.floats = { ...state.floats, ...JSON.parse(savedFloats) };
+        const val = JSON.parse(savedFloats);
+        state.floats = {
+          cash: Number(val.cash) || 0,
+          MTN: Number(val.MTN) || 0,
+          Telecel: Number(val.Telecel) || 0,
+          AT: Number(val.AT) || 0
+        };
       } else {
+        state.floats = { ...defaultFloats };
         localStorage.setItem(getLocalKey(`floats_${state.todayKey}`), JSON.stringify(state.floats));
       }
 
@@ -1338,7 +1371,12 @@
     }
 
     async function persistFloats(newFloats) {
-      state.floats = { ...state.floats, ...newFloats };
+      state.floats = {
+        cash: Number(newFloats.cash) || 0,
+        MTN: Number(newFloats.MTN) || 0,
+        Telecel: Number(newFloats.Telecel) || 0,
+        AT: Number(newFloats.AT) || 0
+      };
       if (isFirebaseConfigured) {
         await set(ref(db, `shops/${state.shopId}/floats/${state.todayKey}`), state.floats);
       } else {
@@ -1383,11 +1421,6 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * E. WEB AUDIO CHIME SYNTHESIZER (No external audio files needed)
-     * =========================================================================
-     */
     let audioCtx = null;
 
     window.toggleShiftAudio = function() {
@@ -1476,11 +1509,6 @@
       state.attendant.initialLoadDone = true;
     }
 
-    /**
-     * =========================================================================
-     * F. GLOBAL UI & SUBSCRIPTION GUARD UPDATER
-     * =========================================================================
-     */
     function onStateUpdated() {
       const lockOverlay = document.getElementById('subscriptionLockScreen');
       if (state.settings.active === false) {
@@ -1493,6 +1521,7 @@
 
       document.getElementById('kioskShopName').textContent = state.settings.shopName;
       document.getElementById('dashShopName').textContent = state.settings.shopName;
+      document.getElementById('dashShopIdText').textContent = state.shopId;
       document.getElementById('pinGateShopName').textContent = state.settings.shopName;
 
       if (state.mode === 'client') {
@@ -1507,11 +1536,6 @@
       showToast("Terminal subscription reactivated");
     };
 
-    /**
-     * =========================================================================
-     * G. CLIENT KIOSK LOGIC
-     * =========================================================================
-     */
     let countdownTimerInterval = null;
 
     window.selectNetwork = function(net) {
@@ -1785,11 +1809,6 @@
       selectTransferRoute('ON_NET');
     };
 
-    /**
-     * =========================================================================
-     * H. ATTENDANT PIN GATE & DASHBOARD RENDERING
-     * =========================================================================
-     */
     window.pressPinDigit = function(digit) {
       if (state.attendant.pinBuffer.length >= 4) return;
       state.attendant.pinBuffer += digit;
@@ -1895,7 +1914,6 @@
           ? (Number(tx.personalServiceCharge) || 0)
           : 0;
         const elevy = Number(tx.eLevy) || 0;
-        // Cash-In & Transfer commissions excluded; only Cash-Out accrues commission
         const comm = tx.txType === 'CASH_OUT'
           ? (Number(tx.agentCommission) || 0)
           : 0;
@@ -2030,7 +2048,6 @@
               </span>
             </div>
 
-            <!-- Phone Number Box -->
             <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-center justify-between mb-3">
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${isCashOut ? 'Withdrawing Number' : 'Recipient Number'}</div>
@@ -2045,7 +2062,6 @@
               </button>
             </div>
 
-            <!-- Attendant Verbal Entry: Sender & Receiver Names -->
             <div class="bg-slate-50/90 rounded-2xl p-3 border border-slate-200/80 space-y-2 mb-3">
               <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 Sender & Receiver Names (Ask & Type)
@@ -2242,11 +2258,6 @@
       }).join('');
     }
 
-    /**
-     * =========================================================================
-     * I. END-OF-DAY RECONCILIATION & WHATSAPP REPORT GENERATOR
-     * =========================================================================
-     */
     let latestMetricsCache = null;
 
     function renderEndOfDayTab(m) {
@@ -2337,11 +2348,6 @@
       copyTextFallback(text, "End-of-Day report copied to clipboard!");
     };
 
-    /**
-     * =========================================================================
-     * J. MODALS (Opening Floats, Shop Settings, Manual Walk-In)
-     * =========================================================================
-     */
     window.openFloatModal = function() {
       document.getElementById('floatModalDate').textContent = state.todayKey;
       document.getElementById('inputOpenCash').value = state.floats.cash;
@@ -2363,10 +2369,12 @@
         AT: parseFloat(document.getElementById('inputOpenAt').value) || 0
       });
       closeFloatModal();
-      showToast("Morning opening floats updated");
+      renderAttendantDashboard();
+      showToast("Morning opening floats saved");
     };
 
     window.openSettingsModal = function() {
+      document.getElementById('setShopIdInput').value = state.shopId;
       document.getElementById('setShopNameInput').value = state.settings.shopName;
       document.getElementById('setOwnerWhatsAppInput').value = state.settings.ownerWhatsApp || '';
       document.getElementById('setPinInput').value = state.settings.pin || '1234';
@@ -2380,20 +2388,47 @@
     };
 
     window.saveShopSettings = async function() {
+      const nextShopCode = sanitizeShopCode(document.getElementById('setShopIdInput').value) || state.shopId;
       const pinVal = document.getElementById('setPinInput').value.trim();
       if (!/^\d{4}$/.test(pinVal)) {
         showToast("PIN must be exactly 4 digits");
         return;
       }
-      await persistSettings({
+
+      const updatedFields = {
         shopName: document.getElementById('setShopNameInput').value.trim() || state.settings.shopName,
         ownerWhatsApp: document.getElementById('setOwnerWhatsAppInput').value.replace(/\D/g, '') || '233240000000',
         pin: pinVal,
         eLevyRate: parseFloat(document.getElementById('setElevyInput').value) || 0,
         active: document.getElementById('setActiveCheckbox').checked
-      });
+      };
+
+      const isSwitchingShop = nextShopCode !== state.shopId;
       closeSettingsModal();
-      showToast("Shop settings saved");
+
+      if (isSwitchingShop) {
+        state.shopId = nextShopCode;
+        state.attendant.unlocked = true;
+        sessionStorage.setItem(`momo_unlocked_${nextShopCode}`, 'true');
+        state.attendant.initialLoadDone = false;
+        state.attendant.knownPendingIds = new Set();
+
+        try {
+          if (window.location.protocol !== 'blob:') {
+            const nextUrl = `${window.location.pathname}?shop=${encodeURIComponent(nextShopCode)}&mode=${state.mode}`;
+            window.history.replaceState({ shop: nextShopCode, mode: state.mode }, '', nextUrl);
+          }
+        } catch (e) {}
+
+        initDataStore();
+        await persistSettings(updatedFields);
+        await persistFloats({ cash: 0, MTN: 0, Telecel: 0, AT: 0 });
+        renderActiveModeView();
+        showToast(`Switched to shop: ${nextShopCode}`);
+      } else {
+        await persistSettings(updatedFields);
+        showToast("Shop settings saved");
+      }
     };
 
     window.openQuickWalkInModal = function() {
@@ -2459,11 +2494,6 @@
       showToast(`Ticket ${created.ticketNumber} added to queue`);
     };
 
-    /**
-     * =========================================================================
-     * K. UTILITIES, SAFE NAVIGATION & BOOTSTRAP
-     * =========================================================================
-     */
     function formatGHS(num) {
       return `GHS ${formatNumber(num)}`;
     }
@@ -2513,13 +2543,13 @@
     }
 
     window.launchFromLanding = function(targetMode) {
-      const inputVal = document.getElementById('shopIdInput').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      const inputVal = sanitizeShopCode(document.getElementById('shopIdInput').value);
       const chosenShop = inputVal || 'demo_shop';
       navigateToShop(chosenShop, targetMode);
     };
 
     window.navigateToShop = function(targetShopId, targetMode) {
-      const cleanShop = String(targetShopId || 'demo_shop').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'demo_shop';
+      const cleanShop = sanitizeShopCode(targetShopId) || 'demo_shop';
       const cleanMode = targetMode === 'attendant' ? 'attendant' : 'client';
       const isShopChanging = state.shopId !== cleanShop;
 
@@ -2531,9 +2561,7 @@
           const nextUrl = `${window.location.pathname}?shop=${encodeURIComponent(cleanShop)}&mode=${cleanMode}`;
           window.history.replaceState({ shop: cleanShop, mode: cleanMode }, '', nextUrl);
         }
-      } catch (e) {
-        // Ignore history restrictions in sandboxed environments
-      }
+      } catch (e) {}
 
       if (isShopChanging) {
         state.attendant.unlocked = false;
@@ -2567,6 +2595,11 @@
       document.getElementById('landingView').classList.add('hidden');
       document.getElementById('clientView').classList.add('hidden');
       document.getElementById('attendantView').classList.add('hidden');
+
+      if (!state.shopId) {
+        document.getElementById('landingView').classList.remove('hidden');
+        return;
+      }
 
       if (state.mode === 'client') {
         document.getElementById('clientView').classList.remove('hidden');
