@@ -435,9 +435,13 @@
               <span class="text-slate-400">Transaction Amount</span>
               <span id="summaryAmountLabel" class="font-mono text-lg font-extrabold text-white tabular-nums">GHS 0.00</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-400">Service / Telco Fee</span>
+            <div id="summaryTelcoFeeRow" class="flex justify-between items-center">
+              <span class="text-slate-400">Telco Service Charge</span>
               <span id="summaryFeeLabel" class="font-mono font-bold text-amber-400 tabular-nums">GHS 0.00</span>
+            </div>
+            <div id="summaryPersonalChargeRow" class="hidden flex justify-between items-center">
+              <span class="text-slate-400">Personal Service Charge</span>
+              <span id="summaryPersonalChargeLabel" class="font-mono font-bold text-amber-400 tabular-nums">GHS 0.00</span>
             </div>
             <div id="summaryElevyRow" class="hidden flex justify-between items-center">
               <span class="text-slate-400">Gov. E-Levy (<span id="summaryElevyPct">0</span>%)</span>
@@ -454,7 +458,7 @@
               GHS 0.00
             </div>
             <p id="cashActionSubtext" class="text-[11px] text-slate-400 mt-1">
-              Telco fee is deducted directly from your MoMo wallet.
+              Telco service charge is deducted directly from your MoMo wallet.
             </p>
           </div>
 
@@ -631,7 +635,7 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3.5">
             <!-- Physical Cash on Hand -->
             <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
               <div class="flex items-center justify-between mb-1">
@@ -680,11 +684,23 @@
               </div>
             </div>
 
-            <!-- Est. Agent Commissions Earned Today -->
+            <!-- Personal Service Charge (Cash In) -->
+            <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-amber-800">Personal Charge</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">CASH IN</span>
+              </div>
+              <div id="livePersonalChargeTotal" class="font-mono text-xl font-black text-slate-900 tabular-nums">GHS 0.00</div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                Separate from telco fee
+              </div>
+            </div>
+
+            <!-- Est. Agent Commissions Earned Today (Cash Out) -->
             <div class="bg-slate-900 text-white rounded-2xl p-4 border border-slate-800 shadow-sm">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs font-bold text-emerald-400">Est. Commission</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300">TODAY</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300">CASH OUT</span>
               </div>
               <div id="liveCommissionTotal" class="font-mono text-xl font-black text-white tabular-nums">GHS 0.00</div>
               <div class="text-[11px] text-slate-400 mt-1">
@@ -773,7 +789,8 @@
                   <th class="py-3 px-4">Network</th>
                   <th class="py-3 px-4">Type</th>
                   <th class="py-3 px-4 text-right">Amount</th>
-                  <th class="py-3 px-4 text-right">Service Fee</th>
+                  <th class="py-3 px-4 text-right">Telco Fee</th>
+                  <th class="py-3 px-4 text-right">Personal Charge</th>
                   <th class="py-3 px-4 text-right">Est. Comm.</th>
                   <th class="py-3 px-4">Status</th>
                 </tr>
@@ -795,14 +812,14 @@
               <span id="eodDateBadge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-xs font-bold"></span>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-                <div class="text-[11px] font-bold text-slate-500">Cash-Ins (Deposits)</div>
+                <div class="text-[11px] font-bold text-slate-500">Cash-Ins</div>
                 <div id="eodCashInTotal" class="font-mono text-base font-extrabold text-emerald-700 mt-1">GHS 0.00</div>
                 <div id="eodCashInCount" class="text-[11px] text-slate-400">0 txns</div>
               </div>
               <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-                <div class="text-[11px] font-bold text-slate-500">Cash-Outs (Withdrawals)</div>
+                <div class="text-[11px] font-bold text-slate-500">Cash-Outs</div>
                 <div id="eodCashOutTotal" class="font-mono text-base font-extrabold text-amber-700 mt-1">GHS 0.00</div>
                 <div id="eodCashOutCount" class="text-[11px] text-slate-400">0 txns</div>
               </div>
@@ -811,10 +828,15 @@
                 <div id="eodTransferTotal" class="font-mono text-base font-extrabold text-blue-700 mt-1">GHS 0.00</div>
                 <div id="eodTransferCount" class="text-[11px] text-slate-400">0 txns</div>
               </div>
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+                <div class="text-[11px] font-bold text-amber-800">Personal Charge</div>
+                <div id="eodPersonalChargeTotal" class="font-mono text-base font-extrabold text-amber-900 mt-1">GHS 0.00</div>
+                <div class="text-[11px] text-amber-700">Cash-In service</div>
+              </div>
               <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
                 <div class="text-[11px] font-bold text-emerald-800">Est. Commissions</div>
                 <div id="eodCommTotal" class="font-mono text-base font-extrabold text-emerald-900 mt-1">GHS 0.00</div>
-                <div class="text-[11px] text-emerald-700">Agent earnings</div>
+                <div class="text-[11px] text-emerald-700">Cash-Out earnings</div>
               </div>
             </div>
 
@@ -1065,16 +1087,16 @@
 
     /**
      * =========================================================================
-     * B. EDITABLE GHANA MOMO TARIFF & AGENT COMMISSION ENGINE
+     * B. EDITABLE GHANA MOMO TARIFF & PERSONAL SERVICE CHARGE ENGINE
      * =========================================================================
      */
     const TARIFF_CONFIG = {
       // Government E-Levy (Repealed = 0; toggleable via config or shop settings)
       eLevyRate: 0,
 
-      // Standard Tiered Rate used for BOTH Cash Out AND Cash In (Uniform across MTN, Telecel, AT)
+      // Tiered schedule used for Cash Out telco charge and Cash In personal service charge
       // GHS 0.50 up to GHS 50 | 1% from GHS 50.01 to GHS 1,999.99 | GHS 20.00 cap from GHS 2,000+
-      cashInOut: {
+      tieredCashFee: {
         minTierMax: 50.00,
         minTierFlatFee: 0.50,
         midTierRate: 0.01,       // 1%
@@ -1090,7 +1112,7 @@
         capFlatFee: 7.50
       },
 
-      // Estimated Agent Commission for Cash In & Cash Out (Tracked silently for Attendant/Owner)
+      // Estimated Agent Commission for Cash Out only (Cash In commission removed)
       agentCommission: {
         minTierMax: 50.00,
         minTierFlat: 0.20,
@@ -1100,26 +1122,43 @@
       }
     };
 
+    function computeTieredSchedule(amt) {
+      if (amt <= TARIFF_CONFIG.tieredCashFee.minTierMax) {
+        return TARIFF_CONFIG.tieredCashFee.minTierFlatFee;
+      } else if (amt < TARIFF_CONFIG.tieredCashFee.capThreshold) {
+        return amt * TARIFF_CONFIG.tieredCashFee.midTierRate;
+      } else {
+        return TARIFF_CONFIG.tieredCashFee.capFlatFee;
+      }
+    }
+
     function calculateMoMoTariff({ network, txType, transferRoute = 'ON_NET', amount, customElevyRate = null }) {
       const amt = Math.max(0, Number(amount) || 0);
       const effectiveElevyRate = customElevyRate !== null ? Number(customElevyRate) : TARIFF_CONFIG.eLevyRate;
       let telcoFee = 0;
+      let personalServiceCharge = 0;
       let eLevy = 0;
       let agentCommission = 0;
 
       if (amt <= 0) {
-        return { amount: 0, telcoFee: 0, eLevy: 0, totalCashToCustomer: 0, agentCommission: 0 };
+        return {
+          amount: 0,
+          telcoFee: 0,
+          personalServiceCharge: 0,
+          eLevy: 0,
+          totalCashToCustomer: 0,
+          agentCommission: 0
+        };
       }
 
-      if (txType === 'CASH_IN' || txType === 'CASH_OUT') {
-        // Same percentage/tiered structure applied to both Cash In and Cash Out
-        if (amt <= TARIFF_CONFIG.cashInOut.minTierMax) {
-          telcoFee = TARIFF_CONFIG.cashInOut.minTierFlatFee;
-        } else if (amt < TARIFF_CONFIG.cashInOut.capThreshold) {
-          telcoFee = amt * TARIFF_CONFIG.cashInOut.midTierRate;
-        } else {
-          telcoFee = TARIFF_CONFIG.cashInOut.capFlatFee;
-        }
+      if (txType === 'CASH_IN') {
+        // Separated from telco service charge and treated as Personal Service Charge; no Cash In commission
+        telcoFee = 0;
+        personalServiceCharge = computeTieredSchedule(amt);
+        agentCommission = 0;
+      } else if (txType === 'CASH_OUT') {
+        telcoFee = computeTieredSchedule(amt);
+        personalServiceCharge = 0;
 
         if (amt <= TARIFF_CONFIG.agentCommission.minTierMax) {
           agentCommission = TARIFF_CONFIG.agentCommission.minTierFlat;
@@ -1129,6 +1168,9 @@
           agentCommission = TARIFF_CONFIG.agentCommission.capFlat;
         }
       } else if (txType === 'TRANSFER') {
+        personalServiceCharge = 0;
+        agentCommission = 0;
+
         if (effectiveElevyRate > 0) {
           eLevy = amt * (effectiveElevyRate / 100);
         }
@@ -1155,16 +1197,18 @@
       }
 
       telcoFee = Math.round(telcoFee * 100) / 100;
+      personalServiceCharge = Math.round(personalServiceCharge * 100) / 100;
       eLevy = Math.round(eLevy * 100) / 100;
       agentCommission = Math.round(agentCommission * 100) / 100;
 
       const totalCashToCustomer = txType === 'CASH_OUT'
         ? amt
-        : Math.round((amt + telcoFee + eLevy) * 100) / 100;
+        : Math.round((amt + telcoFee + personalServiceCharge + eLevy) * 100) / 100;
 
       return {
         amount: amt,
         telcoFee,
+        personalServiceCharge,
         eLevy,
         totalCashToCustomer,
         agentCommission
@@ -1628,7 +1672,19 @@
       });
 
       document.getElementById('summaryAmountLabel').textContent = formatGHS(calc.amount);
-      document.getElementById('summaryFeeLabel').textContent = formatGHS(calc.telcoFee);
+
+      const telcoFeeRow = document.getElementById('summaryTelcoFeeRow');
+      const personalChargeRow = document.getElementById('summaryPersonalChargeRow');
+
+      if (type === 'CASH_IN') {
+        telcoFeeRow.classList.add('hidden');
+        personalChargeRow.classList.remove('hidden');
+        document.getElementById('summaryPersonalChargeLabel').textContent = formatGHS(calc.personalServiceCharge);
+      } else {
+        telcoFeeRow.classList.remove('hidden');
+        personalChargeRow.classList.add('hidden');
+        document.getElementById('summaryFeeLabel').textContent = formatGHS(calc.telcoFee);
+      }
 
       const elevyRow = document.getElementById('summaryElevyRow');
       if (Number(state.settings.eLevyRate) > 0 && type === 'TRANSFER') {
@@ -1647,13 +1703,20 @@
         cashTitle.textContent = 'Exact Cash You Will Receive';
         cashTitle.className = 'text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1';
         cashAmount.textContent = formatGHS(calc.totalCashToCustomer);
-        cashSub.textContent = `Service fee of ${formatGHS(calc.telcoFee)} is deducted directly from your MoMo wallet.`;
+        cashSub.textContent = `Telco service charge of ${formatGHS(calc.telcoFee)} is deducted directly from your MoMo wallet.`;
+      } else if (type === 'CASH_IN') {
+        cashTitle.textContent = 'Total Physical Cash to Hand Over';
+        cashTitle.className = 'text-xs font-bold uppercase tracking-wider text-amber-400 mb-1';
+        cashAmount.textContent = formatGHS(calc.totalCashToCustomer);
+        cashSub.textContent = calc.personalServiceCharge > 0
+          ? `Includes ${formatGHS(calc.amount)} deposit + ${formatGHS(calc.personalServiceCharge)} personal service charge.`
+          : 'Hand over exact amount at the counter.';
       } else {
         cashTitle.textContent = 'Total Physical Cash to Hand Over';
         cashTitle.className = 'text-xs font-bold uppercase tracking-wider text-amber-400 mb-1';
         cashAmount.textContent = formatGHS(calc.totalCashToCustomer);
         cashSub.textContent = calc.telcoFee > 0
-          ? `Includes ${formatGHS(calc.amount)} amount + ${formatGHS(calc.telcoFee)} service fee.`
+          ? `Includes ${formatGHS(calc.amount)} transfer + ${formatGHS(calc.telcoFee)} telco service charge.`
           : 'Hand over exact amount at the counter.';
       }
     }
@@ -1697,6 +1760,7 @@
         customerName: senderName || receiverName || 'Walk-in Customer',
         amount: calc.amount,
         telcoFee: calc.telcoFee,
+        personalServiceCharge: calc.personalServiceCharge,
         eLevy: calc.eLevy,
         totalCashToCustomer: calc.totalCashToCustomer,
         agentCommission: calc.agentCommission
@@ -1850,20 +1914,27 @@
       let totalCashInVol = 0, cashInCount = 0;
       let totalCashOutVol = 0, cashOutCount = 0;
       let totalTransferVol = 0, transferCount = 0;
+      let totalPersonalServiceCharge = 0;
       let totalCommission = 0;
 
       completed.forEach(tx => {
         const amt = Number(tx.amount) || 0;
         const fee = Number(tx.telcoFee) || 0;
+        const personalCharge = tx.txType === 'CASH_IN'
+          ? (Number(tx.personalServiceCharge) || 0)
+          : 0;
         const elevy = Number(tx.eLevy) || 0;
-        const comm = Number(tx.agentCommission) || 0;
+        // Cash-In commission is removed; only Cash-Out accrues commission
+        const comm = tx.txType === 'CASH_OUT'
+          ? (Number(tx.agentCommission) || 0)
+          : 0;
 
         if (tx.txType === 'CASH_IN') {
-          liveCash += (amt + fee);
+          liveCash += (amt + personalCharge);
           if (liveECash[tx.network] !== undefined) liveECash[tx.network] -= amt;
           totalCashInVol += amt;
           cashInCount++;
-          totalCommission += comm;
+          totalPersonalServiceCharge += personalCharge;
         } else if (tx.txType === 'TRANSFER') {
           liveCash += (amt + fee + elevy);
           if (liveECash[tx.network] !== undefined) liveECash[tx.network] -= amt;
@@ -1890,6 +1961,7 @@
         cashOutCount,
         totalTransferVol,
         transferCount,
+        totalPersonalServiceCharge,
         totalCommission
       };
     }
@@ -1911,6 +1983,7 @@
       document.getElementById('liveAtBalance').textContent = formatGHS(m.liveECash.AT);
       document.getElementById('openAtLabel').textContent = formatNumber(state.floats.AT);
 
+      document.getElementById('livePersonalChargeTotal').textContent = formatGHS(m.totalPersonalServiceCharge);
       document.getElementById('liveCommissionTotal').textContent = formatGHS(m.totalCommission);
       document.getElementById('completedCountBadge').textContent = m.completed.length;
       document.getElementById('pendingQueueCount').textContent = m.pending.length;
@@ -1923,7 +1996,6 @@
         queueGrid.innerHTML = '';
       } else {
         emptyBox.classList.add('hidden');
-        // Preserve in-progress typed names if attendant is typing while a live sync fires
         const activeId = document.activeElement?.id || '';
         const activeVal = document.activeElement?.value || '';
         queueGrid.innerHTML = m.pending.map(tx => renderQueueCardHTML(tx)).join('');
@@ -1959,9 +2031,13 @@
 
       const timeStr = new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const isCashOut = tx.txType === 'CASH_OUT';
+      const isCashIn = tx.txType === 'CASH_IN';
 
       const initialSender = tx.senderName || (isCashOut && tx.customerName && tx.customerName !== 'Walk-in Customer' ? tx.customerName : '');
       const initialReceiver = tx.receiverName || (!isCashOut && tx.customerName && tx.customerName !== 'Walk-in Customer' ? tx.customerName : '');
+
+      const chargeLabel = isCashIn ? 'Personal Service Charge:' : 'Telco Service Charge:';
+      const chargeValue = isCashIn ? (tx.personalServiceCharge || 0) : (tx.telcoFee || 0);
 
       return `
         <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
@@ -2032,8 +2108,8 @@
                 <span class="font-mono font-bold">${formatGHS(tx.amount)}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-slate-400">Service / Telco Fee:</span>
-                <span class="font-mono text-amber-400 font-bold">${formatGHS(tx.telcoFee)}</span>
+                <span class="text-slate-400">${chargeLabel}</span>
+                <span class="font-mono text-amber-400 font-bold">${formatGHS(chargeValue)}</span>
               </div>
               <div class="flex justify-between pt-1.5 border-t border-slate-800 text-sm">
                 <span class="font-bold text-emerald-400">${isCashOut ? 'Pay Customer Cash:' : 'Collect Cash:'}</span>
@@ -2151,7 +2227,7 @@
         });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No transactions recorded yet today.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No transactions recorded yet today.</td></tr>`;
         return;
       }
 
@@ -2164,8 +2240,11 @@
             : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pending</span>';
 
         const isCashOut = tx.txType === 'CASH_OUT';
+        const isCashIn = tx.txType === 'CASH_IN';
         const senderDisplay = tx.senderName || (isCashOut && tx.customerName && tx.customerName !== 'Walk-in Customer' ? tx.customerName : '—');
         const receiverDisplay = tx.receiverName || (!isCashOut && tx.customerName && tx.customerName !== 'Walk-in Customer' ? tx.customerName : '—');
+        const personalCharge = isCashIn ? (Number(tx.personalServiceCharge) || 0) : 0;
+        const commDisplay = isCashOut ? (Number(tx.agentCommission) || 0) : 0;
 
         return `
           <tr class="hover:bg-slate-50/80">
@@ -2183,7 +2262,8 @@
             <td class="py-3 px-4 font-semibold">${tx.txType.replace('_', ' ')}</td>
             <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">${formatNumber(tx.amount)}</td>
             <td class="py-3 px-4 text-right font-mono text-slate-600">${formatNumber(tx.telcoFee)}</td>
-            <td class="py-3 px-4 text-right font-mono font-semibold text-emerald-700">${formatNumber(tx.agentCommission || 0)}</td>
+            <td class="py-3 px-4 text-right font-mono font-semibold text-amber-700">${formatNumber(personalCharge)}</td>
+            <td class="py-3 px-4 text-right font-mono font-semibold text-emerald-700">${formatNumber(commDisplay)}</td>
             <td class="py-3 px-4">${statusBadge}</td>
           </tr>
         `;
@@ -2209,6 +2289,7 @@
       document.getElementById('eodTransferTotal').textContent = formatGHS(m.totalTransferVol);
       document.getElementById('eodTransferCount').textContent = `${m.transferCount} txns`;
 
+      document.getElementById('eodPersonalChargeTotal').textContent = formatGHS(m.totalPersonalServiceCharge);
       document.getElementById('eodCommTotal').textContent = formatGHS(m.totalCommission);
       document.getElementById('eodExpectedCash').textContent = formatGHS(m.liveCash);
 
@@ -2257,7 +2338,8 @@
         `📥 *Cash-Ins (Deposits):* GHS ${formatNumber(m.totalCashInVol)} (${m.cashInCount} txns)`,
         `📤 *Cash-Outs (Withdrawals):* GHS ${formatNumber(m.totalCashOutVol)} (${m.cashOutCount} txns)`,
         `🔄 *Transfers:* GHS ${formatNumber(m.totalTransferVol)} (${m.transferCount} txns)`,
-        `💰 *Est. Agent Commissions:* GHS ${formatNumber(m.totalCommission)}`,
+        `🧾 *Personal Service Charge (Cash-In):* GHS ${formatNumber(m.totalPersonalServiceCharge)}`,
+        `💰 *Est. Agent Commissions (Cash-Out):* GHS ${formatNumber(m.totalCommission)}`,
         ``,
         `💵 *CLOSING CASH & E-CASH FLOATS:*`,
         `• Expected Physical Cash: GHS ${formatNumber(m.liveCash)}${varianceLine}`,
@@ -2391,6 +2473,7 @@
         customerName: senderName || receiverName || 'Counter Walk-in',
         amount: calc.amount,
         telcoFee: calc.telcoFee,
+        personalServiceCharge: calc.personalServiceCharge,
         eLevy: calc.eLevy,
         totalCashToCustomer: calc.totalCashToCustomer,
         agentCommission: calc.agentCommission
