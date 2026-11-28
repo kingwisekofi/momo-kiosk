@@ -287,7 +287,7 @@
               class="btn-tactile p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition"
             >
               <div class="text-sm font-extrabold text-slate-900">Cash In</div>
-              <div class="text-xs text-slate-500 mt-0.5">Deposit into Wallet (Free)</div>
+              <div class="text-xs text-slate-500 mt-0.5">Deposit into Wallet</div>
             </button>
 
             <button
@@ -333,13 +333,13 @@
           </div>
         </section>
 
-        <!-- STEP 3: PHONE NUMBER, AMOUNT & OPTIONAL NAME -->
+        <!-- STEP 3: PHONE NUMBER, AMOUNT & OPTIONAL NAMES -->
         <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
           <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-400">Step 3 • Enter Details</span>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="kioskPhoneInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+              <label for="kioskPhoneInput" id="kioskPhoneLabel" class="block text-xs font-bold text-slate-700 mb-1.5">
                 Mobile Money Number *
               </label>
               <input
@@ -379,16 +379,35 @@
             </div>
           </div>
 
-          <div>
-            <label for="kioskNameInput" class="block text-xs font-bold text-slate-700 mb-1.5">
-              Customer / Recipient Name <span class="text-slate-400 font-normal">(Optional)</span>
-            </label>
-            <input
-              type="text"
-              id="kioskNameInput"
-              placeholder="e.g. Ama Mensah"
-              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none text-base font-semibold text-slate-900"
-            />
+          <!-- Sender & Receiver Names (Optional on Kiosk so attendant can enter verbally if client cannot spell) -->
+          <div class="pt-2 border-t border-slate-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-600">Sender & Receiver Names <span class="text-slate-400 font-normal">(Optional — Attendant can enter at counter)</span></span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="kioskSenderNameInput" class="block text-xs font-bold text-slate-700 mb-1">
+                  Sender Name <span class="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  id="kioskSenderNameInput"
+                  placeholder="e.g. Kwame Boateng"
+                  class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none text-sm font-semibold text-slate-900"
+                />
+              </div>
+              <div>
+                <label for="kioskReceiverNameInput" class="block text-xs font-bold text-slate-700 mb-1">
+                  Receiver Name <span class="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  id="kioskReceiverNameInput"
+                  placeholder="e.g. Ama Mensah"
+                  class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none text-sm font-semibold text-slate-900"
+                />
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -417,7 +436,7 @@
               <span id="summaryAmountLabel" class="font-mono text-lg font-extrabold text-white tabular-nums">GHS 0.00</span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-slate-400">Telco Fee</span>
+              <span class="text-slate-400">Service / Telco Fee</span>
               <span id="summaryFeeLabel" class="font-mono font-bold text-amber-400 tabular-nums">GHS 0.00</span>
             </div>
             <div id="summaryElevyRow" class="hidden flex justify-between items-center">
@@ -555,7 +574,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Enable Sound / Start Shift Toggle (Off by default) -->
+            <!-- Enable Sound / Start Shift Toggle -->
             <button
               id="soundToggleBtn"
               onclick="toggleShiftAudio()"
@@ -720,7 +739,7 @@
             </div>
             <h3 class="text-base font-extrabold text-slate-800">No Pending Customer Requests</h3>
             <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-              When a customer submits a request on the outside kiosk tablet, their ticket will appear here immediately.
+              When a customer submits a request on the outside kiosk tablet, their ticket will appear here immediately. You can also ask and type their Sender/Receiver names before completing.
             </p>
           </div>
 
@@ -733,14 +752,14 @@
           <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 class="font-extrabold text-slate-900 text-base">Today's Transaction Ledger</h3>
-              <p class="text-xs text-slate-500">All processed and declined tickets for today</p>
+              <p class="text-xs text-slate-500">All processed and declined tickets with Sender & Receiver records</p>
             </div>
             <input
               type="text"
               id="ledgerSearchInput"
               oninput="renderAttendantDashboard()"
-              placeholder="Search ticket #, phone, or name..."
-              class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-600 w-full sm:w-64"
+              placeholder="Search ticket #, phone, sender, or receiver..."
+              class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-600 w-full sm:w-72"
             />
           </div>
           <div class="overflow-x-auto">
@@ -749,11 +768,12 @@
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                   <th class="py-3 px-4">Ticket</th>
                   <th class="py-3 px-4">Time</th>
-                  <th class="py-3 px-4">Customer</th>
+                  <th class="py-3 px-4">Sender</th>
+                  <th class="py-3 px-4">Receiver</th>
                   <th class="py-3 px-4">Network</th>
                   <th class="py-3 px-4">Type</th>
                   <th class="py-3 px-4 text-right">Amount</th>
-                  <th class="py-3 px-4 text-right">Telco Fee</th>
+                  <th class="py-3 px-4 text-right">Service Fee</th>
                   <th class="py-3 px-4 text-right">Est. Comm.</th>
                   <th class="py-3 px-4">Status</th>
                 </tr>
@@ -953,9 +973,9 @@
     </div>
   </div>
 
-  <!-- Modal: Manual Walk-In Counter Entry -->
+  <!-- Modal: Manual Walk-In Counter Entry (Includes Sender & Receiver Names) -->
   <div id="walkInModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl">
+    <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-extrabold text-slate-900">Manual Counter Ticket</h3>
         <button onclick="closeWalkInModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
@@ -986,18 +1006,24 @@
             <option value="CROSS_NET">Cross-Network</option>
           </select>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number (10 digits)</label>
-          <input type="tel" id="walkInPhone" maxlength="10" placeholder="0240000000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
-        </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Amount (GHS)</label>
-            <input type="number" id="walkInAmount" step="0.01" placeholder="100.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">MoMo Number (10 digits) *</label>
+            <input type="tel" id="walkInPhone" maxlength="10" placeholder="0240000000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Customer Name</label>
-            <input type="text" id="walkInName" placeholder="Walk-in" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">Amount (GHS) *</label>
+            <input type="number" id="walkInAmount" step="0.01" placeholder="100.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Sender Name <span class="text-slate-400 font-normal">(Optional)</span></label>
+            <input type="text" id="walkInSenderName" placeholder="Ask & enter sender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Receiver Name <span class="text-slate-400 font-normal">(Optional)</span></label>
+            <input type="text" id="walkInReceiverName" placeholder="Ask & enter receiver" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
           </div>
         </div>
       </div>
@@ -1046,14 +1072,12 @@
       // Government E-Levy (Repealed = 0; toggleable via config or shop settings)
       eLevyRate: 0,
 
-      // Cash In (Deposit) Fee across all networks
-      cashInFee: 0.00,
-
-      // Cash Out (Agent Withdrawal - Uniform across MTN, Telecel, AT)
-      cashOut: {
+      // Standard Tiered Rate used for BOTH Cash Out AND Cash In (Uniform across MTN, Telecel, AT)
+      // GHS 0.50 up to GHS 50 | 1% from GHS 50.01 to GHS 1,999.99 | GHS 20.00 cap from GHS 2,000+
+      cashInOut: {
         minTierMax: 50.00,
         minTierFlatFee: 0.50,
-        midTierRate: 0.01,       // 1% from GHS 50.01 to 1,999.99
+        midTierRate: 0.01,       // 1%
         capThreshold: 2000.00,
         capFlatFee: 20.00
       },
@@ -1066,7 +1090,7 @@
         capFlatFee: 7.50
       },
 
-      // Estimated Agent Cash-Out Commission (Tracked silently for Attendant/Owner)
+      // Estimated Agent Commission for Cash In & Cash Out (Tracked silently for Attendant/Owner)
       agentCommission: {
         minTierMax: 50.00,
         minTierFlat: 0.20,
@@ -1087,15 +1111,14 @@
         return { amount: 0, telcoFee: 0, eLevy: 0, totalCashToCustomer: 0, agentCommission: 0 };
       }
 
-      if (txType === 'CASH_IN') {
-        telcoFee = TARIFF_CONFIG.cashInFee;
-      } else if (txType === 'CASH_OUT') {
-        if (amt <= TARIFF_CONFIG.cashOut.minTierMax) {
-          telcoFee = TARIFF_CONFIG.cashOut.minTierFlatFee;
-        } else if (amt < TARIFF_CONFIG.cashOut.capThreshold) {
-          telcoFee = amt * TARIFF_CONFIG.cashOut.midTierRate;
+      if (txType === 'CASH_IN' || txType === 'CASH_OUT') {
+        // Same percentage/tiered structure applied to both Cash In and Cash Out
+        if (amt <= TARIFF_CONFIG.cashInOut.minTierMax) {
+          telcoFee = TARIFF_CONFIG.cashInOut.minTierFlatFee;
+        } else if (amt < TARIFF_CONFIG.cashInOut.capThreshold) {
+          telcoFee = amt * TARIFF_CONFIG.cashInOut.midTierRate;
         } else {
-          telcoFee = TARIFF_CONFIG.cashOut.capFlatFee;
+          telcoFee = TARIFF_CONFIG.cashInOut.capFlatFee;
         }
 
         if (amt <= TARIFF_CONFIG.agentCommission.minTierMax) {
@@ -1510,8 +1533,14 @@
 
       const routeWrap = document.getElementById('transferRouteWrapper');
       const ghanaCardNotice = document.getElementById('ghanaCardNotice');
+      const phoneLabel = document.getElementById('kioskPhoneLabel');
       if (routeWrap) routeWrap.classList.toggle('hidden', type !== 'TRANSFER');
       if (ghanaCardNotice) ghanaCardNotice.classList.toggle('hidden', type !== 'CASH_OUT');
+      if (phoneLabel) {
+        phoneLabel.textContent = type === 'CASH_OUT'
+          ? 'Sender / Withdrawing Number *'
+          : 'Receiver / Recipient Number *';
+      }
 
       updateKioskSummary();
     };
@@ -1618,20 +1647,21 @@
         cashTitle.textContent = 'Exact Cash You Will Receive';
         cashTitle.className = 'text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1';
         cashAmount.textContent = formatGHS(calc.totalCashToCustomer);
-        cashSub.textContent = `Telco fee of ${formatGHS(calc.telcoFee)} is deducted directly from your MoMo wallet.`;
+        cashSub.textContent = `Service fee of ${formatGHS(calc.telcoFee)} is deducted directly from your MoMo wallet.`;
       } else {
         cashTitle.textContent = 'Total Physical Cash to Hand Over';
         cashTitle.className = 'text-xs font-bold uppercase tracking-wider text-amber-400 mb-1';
         cashAmount.textContent = formatGHS(calc.totalCashToCustomer);
         cashSub.textContent = calc.telcoFee > 0
-          ? `Includes ${formatGHS(calc.amount)} amount + ${formatGHS(calc.telcoFee)} telco fee.`
-          : 'Zero telco fees! Hand over exact deposit amount.';
+          ? `Includes ${formatGHS(calc.amount)} amount + ${formatGHS(calc.telcoFee)} service fee.`
+          : 'Hand over exact amount at the counter.';
       }
     }
 
     window.submitKioskTransaction = async function() {
       const phone = document.getElementById('kioskPhoneInput').value.trim();
-      const customerName = document.getElementById('kioskNameInput').value.trim();
+      const senderName = document.getElementById('kioskSenderNameInput').value.trim();
+      const receiverName = document.getElementById('kioskReceiverNameInput').value.trim();
       const amount = parseFloat(document.getElementById('kioskAmountInput').value);
       const errBanner = document.getElementById('kioskErrorBanner');
 
@@ -1662,7 +1692,9 @@
         txType: state.kiosk.txType,
         transferRoute: state.kiosk.transferRoute,
         phone,
-        customerName: customerName || 'Walk-in Customer',
+        senderName,
+        receiverName,
+        customerName: senderName || receiverName || 'Walk-in Customer',
         amount: calc.amount,
         telcoFee: calc.telcoFee,
         eLevy: calc.eLevy,
@@ -1708,7 +1740,8 @@
 
     window.resetKioskForm = function() {
       document.getElementById('kioskPhoneInput').value = '';
-      document.getElementById('kioskNameInput').value = '';
+      document.getElementById('kioskSenderNameInput').value = '';
+      document.getElementById('kioskReceiverNameInput').value = '';
       document.getElementById('kioskAmountInput').value = '';
       document.getElementById('kioskErrorBanner').classList.add('hidden');
       document.getElementById('phoneValidationMsg').textContent = "10-digit Ghana number starting with 02 or 05";
@@ -1830,6 +1863,7 @@
           if (liveECash[tx.network] !== undefined) liveECash[tx.network] -= amt;
           totalCashInVol += amt;
           cashInCount++;
+          totalCommission += comm;
         } else if (tx.txType === 'TRANSFER') {
           liveCash += (amt + fee + elevy);
           if (liveECash[tx.network] !== undefined) liveECash[tx.network] -= amt;
@@ -1889,7 +1923,15 @@
         queueGrid.innerHTML = '';
       } else {
         emptyBox.classList.add('hidden');
+        // Preserve in-progress typed names if attendant is typing while a live sync fires
+        const activeId = document.activeElement?.id || '';
+        const activeVal = document.activeElement?.value || '';
         queueGrid.innerHTML = m.pending.map(tx => renderQueueCardHTML(tx)).join('');
+        if (activeId && document.getElementById(activeId)) {
+          const el = document.getElementById(activeId);
+          el.value = activeVal;
+          el.focus();
+        }
       }
 
       renderLedgerTable(m.todayTxs);
@@ -1918,6 +1960,9 @@
       const timeStr = new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const isCashOut = tx.txType === 'CASH_OUT';
 
+      const initialSender = tx.senderName || (isCashOut && tx.customerName && tx.customerName !== 'Walk-in Customer' ? tx.customerName : '');
+      const initialReceiver = tx.receiverName || (!isCashOut && tx.customerName && tx.customerName !== 'Walk-in Customer' ? tx.customerName : '');
+
       return `
         <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
           <div>
@@ -1937,9 +1982,10 @@
               </span>
             </div>
 
+            <!-- Phone Number Box -->
             <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-center justify-between mb-3">
               <div>
-                <div class="text-xs font-bold text-slate-800">${escapeHTML(tx.customerName || 'Walk-in Customer')}</div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${isCashOut ? 'Withdrawing Number' : 'Recipient Number'}</div>
                 <div class="font-mono text-base font-extrabold text-slate-900 tracking-wide">${tx.phone}</div>
               </div>
               <button
@@ -1951,13 +1997,42 @@
               </button>
             </div>
 
+            <!-- Attendant Verbal Entry: Sender & Receiver Names -->
+            <div class="bg-slate-50/90 rounded-2xl p-3 border border-slate-200/80 space-y-2 mb-3">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                Sender & Receiver Names (Ask & Type)
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="queueSender_${tx.id}" class="block text-[10px] font-bold text-slate-500 mb-0.5">Sender Name</label>
+                  <input
+                    type="text"
+                    id="queueSender_${tx.id}"
+                    value="${escapeHTML(initialSender)}"
+                    placeholder="Enter sender..."
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label for="queueReceiver_${tx.id}" class="block text-[10px] font-bold text-slate-500 mb-0.5">Receiver Name</label>
+                  <input
+                    type="text"
+                    id="queueReceiver_${tx.id}"
+                    value="${escapeHTML(initialReceiver)}"
+                    placeholder="Enter receiver..."
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div class="space-y-1.5 text-xs bg-slate-900 text-white rounded-2xl p-3.5">
               <div class="flex justify-between">
                 <span class="text-slate-400">Principal Amount:</span>
                 <span class="font-mono font-bold">${formatGHS(tx.amount)}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-slate-400">Telco Fee:</span>
+                <span class="text-slate-400">Service / Telco Fee:</span>
                 <span class="font-mono text-amber-400 font-bold">${formatGHS(tx.telcoFee)}</span>
               </div>
               <div class="flex justify-between pt-1.5 border-t border-slate-800 text-sm">
@@ -2028,8 +2103,15 @@
           return;
         }
       }
+
+      const senderVal = (document.getElementById(`queueSender_${txId}`)?.value || tx.senderName || '').trim();
+      const receiverVal = (document.getElementById(`queueReceiver_${txId}`)?.value || tx.receiverName || '').trim();
+
       await updateTransactionRecord(txId, {
         status: 'completed',
+        senderName: senderVal,
+        receiverName: receiverVal,
+        customerName: senderVal || receiverVal || tx.customerName || 'Walk-in Customer',
         ghanaCardVerified: tx.txType === 'CASH_OUT',
         completedAt: Date.now()
       });
@@ -2039,8 +2121,13 @@
     window.declineTransaction = async function(txId) {
       const tx = state.transactions[txId];
       if (!tx) return;
+      const senderVal = (document.getElementById(`queueSender_${txId}`)?.value || tx.senderName || '').trim();
+      const receiverVal = (document.getElementById(`queueReceiver_${txId}`)?.value || tx.receiverName || '').trim();
+
       await updateTransactionRecord(txId, {
         status: 'cancelled',
+        senderName: senderVal,
+        receiverName: receiverVal,
         cancelledAt: Date.now()
       });
       showToast(`Ticket ${tx.ticketNumber} Declined`);
@@ -2057,12 +2144,14 @@
           return (
             tx.ticketNumber.toLowerCase().includes(query) ||
             tx.phone.includes(query) ||
+            (tx.senderName || '').toLowerCase().includes(query) ||
+            (tx.receiverName || '').toLowerCase().includes(query) ||
             (tx.customerName || '').toLowerCase().includes(query)
           );
         });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">No transactions recorded yet today.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No transactions recorded yet today.</td></tr>`;
         return;
       }
 
@@ -2074,13 +2163,21 @@
             ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Declined</span>'
             : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pending</span>';
 
+        const isCashOut = tx.txType === 'CASH_OUT';
+        const senderDisplay = tx.senderName || (isCashOut && tx.customerName && tx.customerName !== 'Walk-in Customer' ? tx.customerName : '—');
+        const receiverDisplay = tx.receiverName || (!isCashOut && tx.customerName && tx.customerName !== 'Walk-in Customer' ? tx.customerName : '—');
+
         return `
           <tr class="hover:bg-slate-50/80">
             <td class="py-3 px-4 font-mono font-bold text-slate-900">${tx.ticketNumber}</td>
             <td class="py-3 px-4 text-slate-500">${timeStr}</td>
             <td class="py-3 px-4">
-              <div class="font-bold text-slate-800">${escapeHTML(tx.customerName || 'Walk-in')}</div>
-              <div class="font-mono text-[11px] text-slate-500">${tx.phone}</div>
+              <div class="font-bold text-slate-800">${escapeHTML(senderDisplay)}</div>
+              ${isCashOut ? `<div class="font-mono text-[11px] text-slate-500">${tx.phone}</div>` : ''}
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-800">${escapeHTML(receiverDisplay)}</div>
+              ${!isCashOut ? `<div class="font-mono text-[11px] text-slate-500">${tx.phone}</div>` : ''}
             </td>
             <td class="py-3 px-4 font-bold">${tx.network}</td>
             <td class="py-3 px-4 font-semibold">${tx.txType.replace('_', ' ')}</td>
@@ -2264,7 +2361,8 @@
       const transferRoute = document.getElementById('walkInRoute').value;
       const phone = document.getElementById('walkInPhone').value.replace(/\D/g, '');
       const amount = parseFloat(document.getElementById('walkInAmount').value);
-      const customerName = document.getElementById('walkInName').value.trim();
+      const senderName = document.getElementById('walkInSenderName').value.trim();
+      const receiverName = document.getElementById('walkInReceiverName').value.trim();
 
       if (!isValidGhanaPhone(phone)) {
         showToast("Enter valid 10-digit Ghana phone");
@@ -2288,7 +2386,9 @@
         txType,
         transferRoute,
         phone,
-        customerName: customerName || 'Counter Walk-in',
+        senderName,
+        receiverName,
+        customerName: senderName || receiverName || 'Counter Walk-in',
         amount: calc.amount,
         telcoFee: calc.telcoFee,
         eLevy: calc.eLevy,
@@ -2298,7 +2398,8 @@
 
       document.getElementById('walkInPhone').value = '';
       document.getElementById('walkInAmount').value = '';
-      document.getElementById('walkInName').value = '';
+      document.getElementById('walkInSenderName').value = '';
+      document.getElementById('walkInReceiverName').value = '';
       closeWalkInModal();
       showToast(`Ticket ${created.ticketNumber} added to queue`);
     };
