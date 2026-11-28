@@ -1023,26 +1023,18 @@
 
     /**
      * =========================================================================
-     * A. FIREBASE CLOUD CONFIGURATION
+     * A. FIREBASE CLOUD CONFIGURATION (LIVE PRODUCTION KEYS)
      * =========================================================================
-     * INSTRUCTIONS TO ENABLE REAL-TIME MULTI-DEVICE CLOUD SYNC:
-     * 1. Go to https://console.firebase.google.com/ and create a new project.
-     * 2. Build -> Realtime Database -> Create Database (configure rules under `shops/$shopId`).
-     * 3. Project Settings -> General -> Your apps -> Add Web App (</>).
-     * 4. Replace the placeholder values in `firebaseConfig` below with your project keys.
-     *
-     * NOTE: While `apiKey` remains "YOUR_API_KEY", the app automatically runs
-     * in LocalStorage Multi-Tab Sync mode so you can test Client Kiosk &
-     * Attendant Dashboard side-by-side in two browser tabs immediately!
      */
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "your-ghana-momo-app.firebaseapp.com",
-      databaseURL: "https://your-ghana-momo-app-default-rtdb.firebaseio.com",
-      projectId: "your-ghana-momo-app",
-      storageBucket: "your-ghana-momo-app.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:0000000000000000"
+      apiKey: "AIzaSyCuQRMZ5rc_6a7ydoQYA1V4O2GV0S7jQVU",
+      authDomain: "momo-kiosk-live.firebaseapp.com",
+      databaseURL: "https://momo-kiosk-live-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "momo-kiosk-live",
+      storageBucket: "momo-kiosk-live.firebasestorage.app",
+      messagingSenderId: "936723315065",
+      appId: "1:936723315065:web:16f2682888a2e569ff17a8",
+      measurementId: "G-4QL9BXT3NV"
     };
 
     /**
