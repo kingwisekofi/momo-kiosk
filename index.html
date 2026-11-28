@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ghana MoMo Express — Multi-Shop Kiosk & Attendant Portal</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp tabular numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            mtn: {
+              DEFAULT: '#FFCC00',
+              dark: '#E5B800',
+              text: '#1A1A1A'
+            },
+            telecel: {
+              DEFAULT: '#E60000',
+              dark: '#CC0000',
+              text: '#FFFFFF'
+            },
+            at: {
+              DEFAULT: '#0055A5',
+              accent: '#E3007E',
+              dark: '#004282',
+              text: '#FFFFFF'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-tactile {
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-tactile:active:not(:disabled) {
+      transform: scale(0.975);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- 1. SUBSCRIPTION LOCK SCREEN OVERLAY                                    -->
+  <!-- ===================================================================== -->
+  <div id="subscriptionLockScreen" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-6">
+    <div class="max-w-md w-full bg-white rounded-3xl p-8 text-center shadow-2xl border border-slate-200">
+      <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-5">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-100 text-rose-700 mb-3">
+        Account Suspended
+      </span>
+      <h1 class="text-2xl font-extrabold text-slate-900 mb-2">Subscription Paused — Contact System Administrator</h1>
+      <p class="text-slate-600 text-sm leading-relaxed mb-6">
+        Service for shop <span id="lockedShopIdLabel" class="font-mono font-bold text-slate-900"></span> is currently paused. Please contact your System Administrator to renew your monthly terminal license.
+      </p>
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs text-slate-500 mb-6">
+        Terminal ID: <span id="lockedShopIdCode" class="font-mono font-semibold text-slate-800"></span>
+      </div>
+      <button onclick="adminReactivateDemo()" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold btn-tactile">
+        Admin Override: Reactivate Terminal (Demo)
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. SHOP SELECTOR / LANDING PORTAL (When ?shop= is missing)            -->
+  <!-- ===================================================================== -->
+  <div id="landingView" class="hidden flex-1 flex items-center justify-center p-4 sm:p-8 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950">
+    <div class="max-w-lg w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+      <div class="bg-slate-900 px-8 py-7 text-white relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 bg-emerald-500/20 rounded-full blur-2xl"></div>
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">
+            ₵
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold tracking-tight">Ghana MoMo Express</h1>
+            <p class="text-xs text-emerald-400 font-medium">Multi-Shop Kiosk & Attendant OS</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-6">
+        <div>
+          <label for="shopIdInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            Enter Shop Code
+          </label>
+          <input
+            type="text"
+            id="shopIdInput"
+            placeholder="e.g. demo_shop or kwame_momo_01"
+            class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none font-mono text-base font-semibold text-slate-900 transition"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            onclick="launchFromLanding('client')"
+            class="btn-tactile flex flex-col items-center justify-center p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20"
+          >
+            <svg class="w-6 h-6 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+            <span class="font-bold text-sm">Client Kiosk Mode</span>
+            <span class="text-[11px] text-emerald-100 mt-0.5">Outside Customer Tablet</span>
+          </button>
+
+          <button
+            onclick="launchFromLanding('attendant')"
+            class="btn-tactile flex flex-col items-center justify-center p-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white shadow-lg"
+          >
+            <svg class="w-6 h-6 mb-1.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span class="font-bold text-sm">Attendant Dashboard</span>
+            <span class="text-[11px] text-slate-400 mt-0.5">Inside Desk & Owner View</span>
+          </button>
+        </div>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-xs font-semibold text-slate-400 uppercase">Instant Sandbox</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-bold text-slate-900">Launch Demo Shop (<code class="text-emerald-700 font-mono">demo_shop</code>)</p>
+              <p class="text-xs text-slate-500">Default Attendant PIN: <span class="font-mono font-bold text-slate-800">1234</span></p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="navigateToShop('demo_shop', 'client')" class="text-center py-2.5 px-3 rounded-xl bg-white border border-slate-300 hover:border-emerald-600 text-slate-800 font-semibold text-xs transition shadow-sm">
+              Open Demo Kiosk &rarr;
+            </button>
+            <button type="button" onclick="navigateToShop('demo_shop', 'attendant')" class="text-center py-2.5 px-3 rounded-xl bg-white border border-slate-300 hover:border-slate-900 text-slate-800 font-semibold text-xs transition shadow-sm">
+              Open Demo Attendant &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. CLIENT KIOSK MODE (?mode=client — Outside 10" Touchscreen Tablet)  -->
+  <!-- ===================================================================== -->
+  <div id="clientView" class="hidden flex-1 flex flex-col bg-slate-100">
+    <!-- Kiosk Top Header -->
+    <header class="bg-slate-900 text-white px-5 sm:px-8 py-4 shadow-md flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-500 text-slate-950 font-black text-2xl flex items-center justify-center shadow">
+          ₵
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="kioskShopName" class="text-lg sm:text-xl font-extrabold tracking-tight">Kwame's Express MoMo Point</h1>
+            <span id="kioskSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-emerald-400 border border-slate-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live
+            </span>
+          </div>
+          <p id="kioskDateTime" class="text-xs text-slate-400 font-medium"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="resetKioskForm()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+          Clear Form
+        </button>
+        <button type="button" id="switchToAttendantLink" onclick="navigateToShop(state.shopId, 'attendant')" class="px-3.5 py-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-400 hover:text-white text-xs font-medium transition" title="Switch to Attendant View">
+          Staff Login
+        </button>
+      </div>
+    </header>
+
+    <!-- Kiosk Main Interactive Grid -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left / Top Column: Customer Input Steps -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- STEP 1: SELECT NETWORK -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-3.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Step 1 • Select Mobile Network</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <!-- MTN MoMo -->
+            <button
+              type="button"
+              id="netBtn_MTN"
+              onclick="selectNetwork('MTN')"
+              class="btn-tactile relative p-4 rounded-2xl bg-[#FFCC00] text-[#1A1A1A] font-extrabold text-center shadow-sm ring-4 ring-slate-900 scale-[1.02] transition-all"
+            >
+              <span class="check-indicator absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center">✓</span>
+              <div class="text-base sm:text-lg font-black tracking-tight">MTN</div>
+              <div class="text-[11px] font-bold opacity-85">MoMo</div>
+            </button>
+
+            <!-- Telecel Cash -->
+            <button
+              type="button"
+              id="netBtn_Telecel"
+              onclick="selectNetwork('Telecel')"
+              class="btn-tactile relative p-4 rounded-2xl bg-[#E60000] text-white font-extrabold text-center shadow-sm transition-all"
+            >
+              <span class="check-indicator hidden absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center">✓</span>
+              <div class="text-base sm:text-lg font-black tracking-tight">Telecel</div>
+              <div class="text-[11px] font-bold opacity-90">Cash</div>
+            </button>
+
+            <!-- AT Money -->
+            <button
+              type="button"
+              id="netBtn_AT"
+              onclick="selectNetwork('AT')"
+              class="btn-tactile relative p-4 rounded-2xl bg-[#0055A5] text-white font-extrabold text-center shadow-sm transition-all"
+            >
+              <span class="check-indicator hidden absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-900 text-white text-xs flex items-center justify-center">✓</span>
+              <div class="text-base sm:text-lg font-black tracking-tight">AT</div>
+              <div class="text-[11px] font-bold opacity-90">Money</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- STEP 2: SELECT TRANSACTION TYPE -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
+          <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-400">Step 2 • Transaction Type</span>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              type="button"
+              id="typeBtn_CASH_OUT"
+              onclick="selectTxType('CASH_OUT')"
+              class="btn-tactile p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-600/20 text-left transition"
+            >
+              <div class="text-sm font-extrabold text-slate-900">Cash Out</div>
+              <div class="text-xs text-slate-500 mt-0.5">Withdraw Physical Cash</div>
+            </button>
+
+            <button
+              type="button"
+              id="typeBtn_CASH_IN"
+              onclick="selectTxType('CASH_IN')"
+              class="btn-tactile p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition"
+            >
+              <div class="text-sm font-extrabold text-slate-900">Cash In</div>
+              <div class="text-xs text-slate-500 mt-0.5">Deposit into Wallet (Free)</div>
+            </button>
+
+            <button
+              type="button"
+              id="typeBtn_TRANSFER"
+              onclick="selectTxType('TRANSFER')"
+              class="btn-tactile p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 text-left transition"
+            >
+              <div class="text-sm font-extrabold text-slate-900">Transfer</div>
+              <div class="text-xs text-slate-500 mt-0.5">Send On-Net / Cross-Net</div>
+            </button>
+          </div>
+
+          <!-- Transfer Route Sub-Selector -->
+          <div id="transferRouteWrapper" class="hidden pt-2 border-t border-slate-100">
+            <label class="block text-xs font-bold text-slate-600 mb-2">Transfer Destination Network:</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                id="routeBtn_ON_NET"
+                onclick="selectTransferRoute('ON_NET')"
+                class="btn-tactile py-3 px-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold text-sm text-center"
+              >
+                On-Net (Same Network)
+              </button>
+              <button
+                type="button"
+                id="routeBtn_CROSS_NET"
+                onclick="selectTransferRoute('CROSS_NET')"
+                class="btn-tactile py-3 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm text-center"
+              >
+                Cross-Network (Other)
+              </button>
+            </div>
+          </div>
+
+          <!-- Ghana Card Reminder for Cash Outs -->
+          <div id="ghanaCardNotice" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center gap-3 text-xs text-amber-900">
+            <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
+            </svg>
+            <span><strong>ID Required:</strong> Please have your valid <strong>Ghana Card</strong> ready at the counter for all Cash-Out withdrawals.</span>
+          </div>
+        </section>
+
+        <!-- STEP 3: PHONE NUMBER, AMOUNT & OPTIONAL NAME -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
+          <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-400">Step 3 • Enter Details</span>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="kioskPhoneInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Mobile Money Number *
+              </label>
+              <input
+                type="tel"
+                id="kioskPhoneInput"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="024 000 0000"
+                oninput="handleKioskInput()"
+                class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none font-mono text-xl font-bold text-slate-900 tracking-wider"
+              />
+              <p id="phoneValidationMsg" class="text-xs text-slate-400 mt-1">10-digit Ghana number starting with 02 or 05</p>
+            </div>
+
+            <div>
+              <label for="kioskAmountInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Amount (GHS) *
+              </label>
+              <input
+                type="number"
+                id="kioskAmountInput"
+                inputmode="decimal"
+                step="0.01"
+                min="1"
+                placeholder="0.00"
+                oninput="handleKioskInput()"
+                class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none font-mono text-xl font-bold text-slate-900"
+              />
+              <!-- Quick Tap Amount Chips -->
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" onclick="setPresetAmount(50)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold text-slate-700">₵50</button>
+                <button type="button" onclick="setPresetAmount(100)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold text-slate-700">₵100</button>
+                <button type="button" onclick="setPresetAmount(200)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold text-slate-700">₵200</button>
+                <button type="button" onclick="setPresetAmount(500)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold text-slate-700">₵500</button>
+                <button type="button" onclick="setPresetAmount(1000)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-mono font-bold text-slate-700">₵1,000</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="kioskNameInput" class="block text-xs font-bold text-slate-700 mb-1.5">
+              Customer / Recipient Name <span class="text-slate-400 font-normal">(Optional)</span>
+            </label>
+            <input
+              type="text"
+              id="kioskNameInput"
+              placeholder="e.g. Ama Mensah"
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none text-base font-semibold text-slate-900"
+            />
+          </div>
+        </section>
+      </div>
+
+      <!-- Right / Bottom Column: Live Fee Breakdown & Submit Ticket -->
+      <div class="lg:col-span-5 lg:sticky lg:top-6 space-y-4">
+        <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-xl border border-slate-800 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Transaction Summary</span>
+            <span id="summaryNetworkBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-[#FFCC00] text-[#1A1A1A]">
+              MTN MoMo
+            </span>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Service</span>
+              <span id="summaryServiceLabel" class="font-bold text-white">Cash Out (Withdrawal)</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Phone Number</span>
+              <span id="summaryPhoneLabel" class="font-mono font-bold text-slate-200">—</span>
+            </div>
+            <div class="flex justify-between items-center pt-2 border-t border-slate-800/80">
+              <span class="text-slate-400">Transaction Amount</span>
+              <span id="summaryAmountLabel" class="font-mono text-lg font-extrabold text-white tabular-nums">GHS 0.00</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Telco Fee</span>
+              <span id="summaryFeeLabel" class="font-mono font-bold text-amber-400 tabular-nums">GHS 0.00</span>
+            </div>
+            <div id="summaryElevyRow" class="hidden flex justify-between items-center">
+              <span class="text-slate-400">Gov. E-Levy (<span id="summaryElevyPct">0</span>%)</span>
+              <span id="summaryElevyLabel" class="font-mono font-bold text-slate-300 tabular-nums">GHS 0.00</span>
+            </div>
+          </div>
+
+          <!-- Highlighted Total Cash Box -->
+          <div id="cashActionBox" class="rounded-2xl p-4 bg-slate-950 border border-slate-800">
+            <div id="cashActionTitle" class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">
+              Exact Cash You Will Receive
+            </div>
+            <div id="cashActionAmount" class="font-mono text-3xl font-black text-white tabular-nums">
+              GHS 0.00
+            </div>
+            <p id="cashActionSubtext" class="text-[11px] text-slate-400 mt-1">
+              Telco fee is deducted directly from your MoMo wallet.
+            </p>
+          </div>
+
+          <!-- Validation Error Message Box -->
+          <div id="kioskErrorBanner" class="hidden p-3.5 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-200 text-xs font-semibold">
+          </div>
+
+          <button
+            type="button"
+            onclick="submitKioskTransaction()"
+            class="btn-tactile w-full py-4 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-lg tracking-tight shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2"
+          >
+            <span>Get Queue Ticket</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Kiosk Queue Ticket Confirmation Modal (8-second auto-reset) -->
+    <div id="ticketSuccessModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="max-w-md w-full bg-white rounded-3xl p-8 text-center shadow-2xl border border-slate-100">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <p class="text-xs font-extrabold uppercase tracking-widest text-emerald-600 mb-1">Request Sent to Counter</p>
+        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Please proceed to the counter with</h2>
+
+        <div class="bg-slate-900 text-white rounded-2xl py-6 px-4 mb-5 shadow-inner">
+          <div class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Queue Ticket</div>
+          <div id="modalTicketNumber" class="font-mono text-5xl font-black text-emerald-400 tracking-wider">#001</div>
+          <div id="modalTicketSummary" class="text-xs text-slate-300 mt-2 font-medium"></div>
+        </div>
+
+        <div class="w-full bg-slate-100 rounded-full h-2 mb-2 overflow-hidden">
+          <div id="modalCountdownBar" class="bg-emerald-500 h-2 transition-all duration-100" style="width: 100%"></div>
+        </div>
+        <p class="text-xs text-slate-500 mb-5">Resetting screen in <span id="modalCountdownSeconds" class="font-bold text-slate-800">8</span>s...</p>
+
+        <button onclick="closeTicketModal()" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm btn-tactile">
+          Done / Next Customer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. ATTENDANT & OWNER DASHBOARD (?mode=attendant)                      -->
+  <!-- ===================================================================== -->
+  <div id="attendantView" class="hidden flex-1 flex flex-col bg-slate-100">
+    
+    <!-- 4-Digit PIN Lock Gate -->
+    <div id="attendantPinGate" class="flex-1 flex items-center justify-center p-4 bg-slate-900">
+      <div class="max-w-sm w-full bg-white rounded-3xl p-7 shadow-2xl text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-400 flex items-center justify-center mx-auto mb-3 font-black text-xl">
+          ₵
+        </div>
+        <h2 id="pinGateShopName" class="text-lg font-extrabold text-slate-900">Shop Terminal</h2>
+        <p class="text-xs text-slate-500 mb-5">Enter 4-Digit Attendant / Owner PIN</p>
+
+        <!-- PIN Dots -->
+        <div id="pinDotsContainer" class="flex justify-center gap-3 mb-2">
+          <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+          <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+          <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+          <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+        </div>
+        <p id="pinErrorText" class="text-xs text-rose-600 font-semibold h-4 mb-4"></p>
+
+        <!-- Tactile Keypad -->
+        <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
+          <button onclick="pressPinDigit('1')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">1</button>
+          <button onclick="pressPinDigit('2')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">2</button>
+          <button onclick="pressPinDigit('3')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">3</button>
+          <button onclick="pressPinDigit('4')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">4</button>
+          <button onclick="pressPinDigit('5')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">5</button>
+          <button onclick="pressPinDigit('6')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">6</button>
+          <button onclick="pressPinDigit('7')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">7</button>
+          <button onclick="pressPinDigit('8')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">8</button>
+          <button onclick="pressPinDigit('9')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">9</button>
+          <button onclick="clearPinInput()" class="btn-tactile py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">CLEAR</button>
+          <button onclick="pressPinDigit('0')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">0</button>
+          <button onclick="backspacePin()" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">&larr;</button>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <button type="button" id="pinGateKioskLink" onclick="navigateToShop(state.shopId, 'client')" class="hover:text-slate-700 font-medium">&larr; Kiosk Mode</button>
+          <span>Default PIN: 1234</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unlocked Attendant & Owner Workspace -->
+    <div id="attendantMainContent" class="hidden flex-1 flex flex-col">
+      <!-- Top Bar -->
+      <header class="bg-slate-900 text-white px-4 sm:px-6 py-3.5 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 font-black text-lg flex items-center justify-center">
+              ₵
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 id="dashShopName" class="font-extrabold text-base sm:text-lg leading-tight">Shop Dashboard</h1>
+                <span id="dashSyncBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  Sync Active
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400">
+                Shop ID: <span id="dashShopIdText" class="font-mono text-slate-300"></span> • <span id="dashTodayDate"></span>
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Enable Sound / Start Shift Toggle (Off by default) -->
+            <button
+              id="soundToggleBtn"
+              onclick="toggleShiftAudio()"
+              class="btn-tactile flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+            >
+              <span id="soundStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span id="soundToggleLabel">Enable Sound / Start Shift</span>
+            </button>
+
+            <button
+              onclick="openSettingsModal()"
+              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition"
+            >
+              Settings
+            </button>
+
+            <button
+              type="button"
+              id="dashOpenKioskLink"
+              onclick="navigateToShop(state.shopId, 'client')"
+              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold border border-slate-700 transition"
+            >
+              Switch to Kiosk
+            </button>
+
+            <button
+              onclick="lockAttendantDashboard()"
+              class="px-3 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 text-xs font-semibold border border-rose-900/60 transition"
+              title="Lock Terminal"
+            >
+              Lock
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Container -->
+      <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+        
+        <!-- SECTION A: LIVE FLOAT TRACKER (Opening vs Expected Closing) -->
+        <section>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Live Drawer & E-Cash Floats</h2>
+            </div>
+            <button
+              onclick="openFloatModal()"
+              class="text-xs font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-1.5 transition"
+            >
+              <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              Set Morning Opening Floats
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <!-- Physical Cash on Hand -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-slate-500">Physical Cash</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800">DRAWER</span>
+              </div>
+              <div id="liveCashBalance" class="font-mono text-xl font-black text-slate-900 tabular-nums">GHS 0.00</div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                Open: <span id="openCashLabel" class="font-mono font-semibold text-slate-600">0.00</span>
+              </div>
+            </div>
+
+            <!-- MTN E-Cash -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-[#FFCC00]">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-slate-500">MTN MoMo Float</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#FFCC00] text-[#1A1A1A]">MTN</span>
+              </div>
+              <div id="liveMtnBalance" class="font-mono text-xl font-black text-slate-900 tabular-nums">GHS 0.00</div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                Open: <span id="openMtnLabel" class="font-mono font-semibold text-slate-600">0.00</span>
+              </div>
+            </div>
+
+            <!-- Telecel E-Cash -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-[#E60000]">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-slate-500">Telecel Float</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#E60000] text-white">TELECEL</span>
+              </div>
+              <div id="liveTelecelBalance" class="font-mono text-xl font-black text-slate-900 tabular-nums">GHS 0.00</div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                Open: <span id="openTelecelLabel" class="font-mono font-semibold text-slate-600">0.00</span>
+              </div>
+            </div>
+
+            <!-- AT E-Cash -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm border-l-4 border-l-[#0055A5]">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-slate-500">AT Money Float</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#0055A5] text-white">AT</span>
+              </div>
+              <div id="liveAtBalance" class="font-mono text-xl font-black text-slate-900 tabular-nums">GHS 0.00</div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                Open: <span id="openAtLabel" class="font-mono font-semibold text-slate-600">0.00</span>
+              </div>
+            </div>
+
+            <!-- Est. Agent Commissions Earned Today -->
+            <div class="bg-slate-900 text-white rounded-2xl p-4 border border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-emerald-400">Est. Commission</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300">TODAY</span>
+              </div>
+              <div id="liveCommissionTotal" class="font-mono text-xl font-black text-white tabular-nums">GHS 0.00</div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                From <span id="completedCountBadge" class="font-bold text-white">0</span> completed txns
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION B: NAVIGATION TABS (Queue vs History vs End-of-Day Report) -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div class="flex items-center gap-2">
+            <button
+              onclick="switchDashTab('queue')"
+              id="tabBtn_queue"
+              class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white shadow-sm flex items-center gap-2"
+            >
+              <span>Live Queue</span>
+              <span id="pendingQueueCount" class="px-2 py-0.5 rounded-full text-xs font-mono bg-emerald-500 text-slate-950 font-black">0</span>
+            </button>
+            <button
+              onclick="switchDashTab('history')"
+              id="tabBtn_history"
+              class="px-4 py-2 rounded-xl text-sm font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+            >
+              Today's Ledger
+            </button>
+            <button
+              onclick="switchDashTab('eod')"
+              id="tabBtn_eod"
+              class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200"
+            >
+              Close of Business & WhatsApp
+            </button>
+          </div>
+
+          <button
+            onclick="openQuickWalkInModal()"
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold shadow-sm"
+          >
+            + Manual Counter Entry
+          </button>
+        </div>
+
+        <!-- TAB 1: LIVE REQUEST QUEUE -->
+        <div id="dashTab_queue" class="space-y-4">
+          <div id="pendingQueueEmpty" class="bg-white rounded-3xl p-12 text-center border border-slate-200/80">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-800">No Pending Customer Requests</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              When a customer submits a request on the outside kiosk tablet, their ticket will appear here immediately.
+            </p>
+          </div>
+
+          <div id="pendingQueueGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          </div>
+        </div>
+
+        <!-- TAB 2: TODAY'S COMPLETED / CANCELLED LEDGER -->
+        <div id="dashTab_history" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-slate-900 text-base">Today's Transaction Ledger</h3>
+              <p class="text-xs text-slate-500">All processed and declined tickets for today</p>
+            </div>
+            <input
+              type="text"
+              id="ledgerSearchInput"
+              oninput="renderAttendantDashboard()"
+              placeholder="Search ticket #, phone, or name..."
+              class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-600 w-full sm:w-64"
+            />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 px-4">Ticket</th>
+                  <th class="py-3 px-4">Time</th>
+                  <th class="py-3 px-4">Customer</th>
+                  <th class="py-3 px-4">Network</th>
+                  <th class="py-3 px-4">Type</th>
+                  <th class="py-3 px-4 text-right">Amount</th>
+                  <th class="py-3 px-4 text-right">Telco Fee</th>
+                  <th class="py-3 px-4 text-right">Est. Comm.</th>
+                  <th class="py-3 px-4">Status</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody" class="divide-y divide-slate-100 text-xs">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: END-OF-DAY RECONCILIATION & WHATSAPP REPORT -->
+        <div id="dashTab_eod" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">End-of-Day Reconciliation</h3>
+                <p class="text-xs text-slate-500">Verify physical drawer cash and e-cash floats before closing shift</p>
+              </div>
+              <span id="eodDateBadge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-xs font-bold"></span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                <div class="text-[11px] font-bold text-slate-500">Cash-Ins (Deposits)</div>
+                <div id="eodCashInTotal" class="font-mono text-base font-extrabold text-emerald-700 mt-1">GHS 0.00</div>
+                <div id="eodCashInCount" class="text-[11px] text-slate-400">0 txns</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                <div class="text-[11px] font-bold text-slate-500">Cash-Outs (Withdrawals)</div>
+                <div id="eodCashOutTotal" class="font-mono text-base font-extrabold text-amber-700 mt-1">GHS 0.00</div>
+                <div id="eodCashOutCount" class="text-[11px] text-slate-400">0 txns</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                <div class="text-[11px] font-bold text-slate-500">Transfers</div>
+                <div id="eodTransferTotal" class="font-mono text-base font-extrabold text-blue-700 mt-1">GHS 0.00</div>
+                <div id="eodTransferCount" class="text-[11px] text-slate-400">0 txns</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <div class="text-[11px] font-bold text-emerald-800">Est. Commissions</div>
+                <div id="eodCommTotal" class="font-mono text-base font-extrabold text-emerald-900 mt-1">GHS 0.00</div>
+                <div class="text-[11px] text-emerald-700">Agent earnings</div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex justify-between items-center text-sm">
+                <span class="font-bold text-slate-700">Expected Physical Cash on Hand:</span>
+                <span id="eodExpectedCash" class="font-mono font-black text-lg text-slate-900">GHS 0.00</span>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label for="actualCountedCashInput" class="text-xs font-bold text-slate-600">
+                  Actual Counted Cash in Drawer (Optional):
+                </label>
+                <input
+                  type="number"
+                  id="actualCountedCashInput"
+                  step="0.01"
+                  placeholder="Enter counted GHS..."
+                  oninput="updateEodReportPreview()"
+                  class="px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900 w-full sm:w-48 focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+              <div id="eodVarianceRow" class="hidden flex justify-between items-center pt-2 border-t border-slate-200 text-xs font-bold">
+                <span>Cash Drawer Variance:</span>
+                <span id="eodVarianceValue" class="font-mono">GHS 0.00</span>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Expected Closing E-Cash Floats</h4>
+              <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden text-xs">
+                <div class="flex justify-between p-3 bg-white">
+                  <span class="font-bold text-slate-700">MTN MoMo E-Cash</span>
+                  <span id="eodClosingMtn" class="font-mono font-bold text-slate-900">GHS 0.00</span>
+                </div>
+                <div class="flex justify-between p-3 bg-white">
+                  <span class="font-bold text-slate-700">Telecel Cash E-Cash</span>
+                  <span id="eodClosingTelecel" class="font-mono font-bold text-slate-900">GHS 0.00</span>
+                </div>
+                <div class="flex justify-between p-3 bg-white">
+                  <span class="font-bold text-slate-700">AT Money E-Cash</span>
+                  <span id="eodClosingAt" class="font-mono font-bold text-slate-900">GHS 0.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-slate-900 text-white rounded-3xl p-6 shadow-xl flex flex-col justify-between space-y-5">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Owner WhatsApp Report</span>
+                <span id="eodOwnerPhoneDisplay" class="font-mono text-xs text-slate-400">+233...</span>
+              </div>
+              <pre id="whatsappReportPreview" class="bg-slate-950 border border-slate-800 rounded-2xl p-4 font-mono text-xs text-slate-200 whitespace-pre-wrap leading-relaxed max-h-[340px] overflow-y-auto"></pre>
+            </div>
+
+            <div class="space-y-2.5">
+              <button
+                onclick="sendWhatsAppReport()"
+                class="btn-tactile w-full py-4 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-lg"
+              >
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                </svg>
+                <span>Send Report via WhatsApp</span>
+              </button>
+              <button
+                onclick="copyReportToClipboard()"
+                class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition"
+              >
+                Copy Report Text
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. MODALS (Opening Floats, Shop Settings, Manual Entry, Toast)        -->
+  <!-- ===================================================================== -->
+
+  <!-- Modal: Set Morning Opening Floats -->
+  <div id="floatModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Morning Opening Balances</h3>
+        <button onclick="closeFloatModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-5">
+        Enter starting physical cash and telco wallet floats for <span id="floatModalDate" class="font-bold text-slate-700">today</span>.
+      </p>
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Physical Cash on Hand (GHS)</label>
+          <input type="number" id="inputOpenCash" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">MTN MoMo E-Cash Float (GHS)</label>
+          <input type="number" id="inputOpenMtn" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Telecel Cash E-Cash Float (GHS)</label>
+          <input type="number" id="inputOpenTelecel" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">AT Money E-Cash Float (GHS)</label>
+          <input type="number" id="inputOpenAt" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900" />
+        </div>
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button onclick="closeFloatModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Cancel</button>
+        <button onclick="saveOpeningFloats()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Save Floats</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Shop Settings -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Shop Terminal Settings</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Shop Display Name</label>
+          <input type="text" id="setShopNameInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Owner WhatsApp Number (with 233)</label>
+          <input type="tel" id="setOwnerWhatsAppInput" placeholder="233240000000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Attendant 4-Digit PIN</label>
+            <input type="text" id="setPinInput" maxlength="4" pattern="\d{4}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">E-Levy Rate (%)</label>
+            <input type="number" id="setElevyInput" step="0.01" min="0" max="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900" />
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-800">Subscription Active Status</div>
+            <div class="text-[11px] text-slate-500">Toggle off to test SaaS lock screen</div>
+          </div>
+          <input type="checkbox" id="setActiveCheckbox" class="w-5 h-5 accent-emerald-600 rounded cursor-pointer" />
+        </div>
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button onclick="closeSettingsModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Cancel</button>
+        <button onclick="saveShopSettings()" class="flex-1 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Manual Walk-In Counter Entry -->
+  <div id="walkInModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Manual Counter Ticket</h3>
+        <button onclick="closeWalkInModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Network</label>
+            <select id="walkInNetwork" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+              <option value="MTN">MTN MoMo</option>
+              <option value="Telecel">Telecel Cash</option>
+              <option value="AT">AT Money</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Type</label>
+            <select id="walkInType" onchange="toggleWalkInRoute()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+              <option value="CASH_OUT">Cash Out</option>
+              <option value="CASH_IN">Cash In</option>
+              <option value="TRANSFER">Transfer</option>
+            </select>
+          </div>
+        </div>
+        <div id="walkInRouteDiv" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Transfer Route</label>
+          <select id="walkInRoute" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+            <option value="ON_NET">On-Net (Same Network)</option>
+            <option value="CROSS_NET">Cross-Network</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number (10 digits)</label>
+          <input type="tel" id="walkInPhone" maxlength="10" placeholder="0240000000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Amount (GHS)</label>
+            <input type="number" id="walkInAmount" step="0.01" placeholder="100.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Customer Name</label>
+            <input type="text" id="walkInName" placeholder="Walk-in" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold" />
+          </div>
+        </div>
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button onclick="closeWalkInModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Cancel</button>
+        <button onclick="submitManualWalkIn()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Add to Queue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 text-xs font-bold flex items-center gap-2.5 transition-all">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMessage">Saved</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 6. APPLICATION SCRIPT (Modular Firebase v10 + LocalStorage Engine)    -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, update, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    /**
+     * =========================================================================
+     * A. FIREBASE CLOUD CONFIGURATION
+     * =========================================================================
+     * INSTRUCTIONS TO ENABLE REAL-TIME MULTI-DEVICE CLOUD SYNC:
+     * 1. Go to https://console.firebase.google.com/ and create a new project.
+     * 2. Build -> Realtime Database -> Create Database (configure rules under `shops/$shopId`).
+     * 3. Project Settings -> General -> Your apps -> Add Web App (</>).
+     * 4. Replace the placeholder values in `firebaseConfig` below with your project keys.
+     *
+     * NOTE: While `apiKey` remains "YOUR_API_KEY", the app automatically runs
+     * in LocalStorage Multi-Tab Sync mode so you can test Client Kiosk &
+     * Attendant Dashboard side-by-side in two browser tabs immediately!
+     */
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "your-ghana-momo-app.firebaseapp.com",
+      databaseURL: "https://your-ghana-momo-app-default-rtdb.firebaseio.com",
+      projectId: "your-ghana-momo-app",
+      storageBucket: "your-ghana-momo-app.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:0000000000000000"
+    };
+
+    /**
+     * =========================================================================
+     * B. EDITABLE GHANA MOMO TARIFF & AGENT COMMISSION ENGINE
+     * =========================================================================
+     */
+    const TARIFF_CONFIG = {
+      // Government E-Levy (Repealed = 0; toggleable via config or shop settings)
+      eLevyRate: 0,
+
+      // Cash In (Deposit) Fee across all networks
+      cashInFee: 0.00,
+
+      // Cash Out (Agent Withdrawal - Uniform across MTN, Telecel, AT)
+      cashOut: {
+        minTierMax: 50.00,
+        minTierFlatFee: 0.50,
+        midTierRate: 0.01,       // 1% from GHS 50.01 to 1,999.99
+        capThreshold: 2000.00,
+        capFlatFee: 20.00
+      },
+
+      // P2P / Wallet Transfer Tariffs
+      transfer: {
+        freeThreshold: 100.00,
+        standardRate: 0.0075,    // 0.75%
+        capThreshold: 1000.00,
+        capFlatFee: 7.50
+      },
+
+      // Estimated Agent Cash-Out Commission (Tracked silently for Attendant/Owner)
+      agentCommission: {
+        minTierMax: 50.00,
+        minTierFlat: 0.20,
+        midTierRate: 0.004,      // 0.4% from GHS 50.01 to 1,999.99
+        capThreshold: 2000.00,
+        capFlat: 8.00
+      }
+    };
+
+    function calculateMoMoTariff({ network, txType, transferRoute = 'ON_NET', amount, customElevyRate = null }) {
+      const amt = Math.max(0, Number(amount) || 0);
+      const effectiveElevyRate = customElevyRate !== null ? Number(customElevyRate) : TARIFF_CONFIG.eLevyRate;
+      let telcoFee = 0;
+      let eLevy = 0;
+      let agentCommission = 0;
+
+      if (amt <= 0) {
+        return { amount: 0, telcoFee: 0, eLevy: 0, totalCashToCustomer: 0, agentCommission: 0 };
+      }
+
+      if (txType === 'CASH_IN') {
+        telcoFee = TARIFF_CONFIG.cashInFee;
+      } else if (txType === 'CASH_OUT') {
+        if (amt <= TARIFF_CONFIG.cashOut.minTierMax) {
+          telcoFee = TARIFF_CONFIG.cashOut.minTierFlatFee;
+        } else if (amt < TARIFF_CONFIG.cashOut.capThreshold) {
+          telcoFee = amt * TARIFF_CONFIG.cashOut.midTierRate;
+        } else {
+          telcoFee = TARIFF_CONFIG.cashOut.capFlatFee;
+        }
+
+        if (amt <= TARIFF_CONFIG.agentCommission.minTierMax) {
+          agentCommission = TARIFF_CONFIG.agentCommission.minTierFlat;
+        } else if (amt < TARIFF_CONFIG.agentCommission.capThreshold) {
+          agentCommission = amt * TARIFF_CONFIG.agentCommission.midTierRate;
+        } else {
+          agentCommission = TARIFF_CONFIG.agentCommission.capFlat;
+        }
+      } else if (txType === 'TRANSFER') {
+        if (effectiveElevyRate > 0) {
+          eLevy = amt * (effectiveElevyRate / 100);
+        }
+
+        if (transferRoute === 'ON_NET' && network === 'Telecel') {
+          telcoFee = 0;
+        } else if (transferRoute === 'ON_NET' && (network === 'MTN' || network === 'AT')) {
+          if (amt <= TARIFF_CONFIG.transfer.freeThreshold) {
+            telcoFee = 0;
+          } else if (amt <= TARIFF_CONFIG.transfer.capThreshold) {
+            telcoFee = amt * TARIFF_CONFIG.transfer.standardRate;
+          } else {
+            telcoFee = TARIFF_CONFIG.transfer.capFlatFee;
+          }
+        } else {
+          if ((network === 'Telecel' || network === 'AT') && amt <= TARIFF_CONFIG.transfer.freeThreshold) {
+            telcoFee = 0;
+          } else if (amt <= TARIFF_CONFIG.transfer.capThreshold) {
+            telcoFee = amt * TARIFF_CONFIG.transfer.standardRate;
+          } else {
+            telcoFee = TARIFF_CONFIG.transfer.capFlatFee;
+          }
+        }
+      }
+
+      telcoFee = Math.round(telcoFee * 100) / 100;
+      eLevy = Math.round(eLevy * 100) / 100;
+      agentCommission = Math.round(agentCommission * 100) / 100;
+
+      const totalCashToCustomer = txType === 'CASH_OUT'
+        ? amt
+        : Math.round((amt + telcoFee + eLevy) * 100) / 100;
+
+      return {
+        amount: amt,
+        telcoFee,
+        eLevy,
+        totalCashToCustomer,
+        agentCommission
+      };
+    }
+
+    /**
+     * =========================================================================
+     * C. APPLICATION STATE & MULTI-TENANT ROUTING
+     * =========================================================================
+     */
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawShopParam = urlParams.get('shop');
+    const shopId = rawShopParam ? rawShopParam.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') : '';
+    const mode = urlParams.get('mode') === 'attendant' ? 'attendant' : 'client';
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+    let db = null;
+    if (isFirebaseConfigured) {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+    }
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    const state = {
+      shopId,
+      mode,
+      todayKey: getTodayDateKey(),
+      settings: {
+        shopName: "Kwame's Express MoMo Point",
+        pin: "1234",
+        active: true,
+        ownerWhatsApp: "233240000000",
+        eLevyRate: TARIFF_CONFIG.eLevyRate
+      },
+      floats: {
+        cash: 5000,
+        MTN: 8000,
+        Telecel: 4000,
+        AT: 2500
+      },
+      transactions: {},
+      kiosk: {
+        network: 'MTN',
+        txType: 'CASH_OUT',
+        transferRoute: 'ON_NET'
+      },
+      attendant: {
+        unlocked: false,
+        pinBuffer: '',
+        soundEnabled: false,
+        knownPendingIds: new Set(),
+        initialLoadDone: false,
+        activeTab: 'queue'
+      }
+    };
+    window.state = state;
+
+    /**
+     * =========================================================================
+     * D. DATA SYNC ABSTRACTION LAYER (Firebase RTDB + LocalStorage Fallback)
+     * =========================================================================
+     */
+    let activeStorageListener = null;
+
+    function getLocalKey(branch) {
+      return `momo_shop_${state.shopId}_${branch}`;
+    }
+
+    function initDataStore() {
+      const syncText = isFirebaseConfigured ? "Live Cloud Sync" : "Local Demo Sync";
+      const kBadge = document.getElementById('kioskSyncBadge');
+      const dBadge = document.getElementById('dashSyncBadge');
+      if (kBadge) kBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ${syncText}`;
+      if (dBadge) dBadge.textContent = syncText;
+
+      if (isFirebaseConfigured) {
+        const settingsRef = ref(db, `shops/${state.shopId}/settings`);
+        const floatsRef = ref(db, `shops/${state.shopId}/floats/${state.todayKey}`);
+        const txRef = ref(db, `shops/${state.shopId}/transactions`);
+
+        onValue(settingsRef, (snap) => {
+          if (snap.exists()) {
+            state.settings = { ...state.settings, ...snap.val() };
+          } else {
+            set(settingsRef, state.settings);
+          }
+          onStateUpdated();
+        });
+
+        onValue(floatsRef, (snap) => {
+          if (snap.exists()) {
+            state.floats = { ...state.floats, ...snap.val() };
+          } else {
+            set(floatsRef, state.floats);
+          }
+          onStateUpdated();
+        });
+
+        onValue(txRef, (snap) => {
+          state.transactions = snap.exists() ? snap.val() : {};
+          handleIncomingTransactionsAudioCheck();
+          onStateUpdated();
+        });
+
+      } else {
+        loadFromLocalStorage();
+        if (activeStorageListener) {
+          window.removeEventListener('storage', activeStorageListener);
+        }
+        activeStorageListener = (e) => {
+          if (e.key && e.key.startsWith(`momo_shop_${state.shopId}_`)) {
+            loadFromLocalStorage();
+          }
+        };
+        window.addEventListener('storage', activeStorageListener);
+      }
+    }
+
+    function loadFromLocalStorage() {
+      const savedSettings = localStorage.getItem(getLocalKey('settings'));
+      if (savedSettings) {
+        state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+      } else {
+        localStorage.setItem(getLocalKey('settings'), JSON.stringify(state.settings));
+      }
+
+      const savedFloats = localStorage.getItem(getLocalKey(`floats_${state.todayKey}`));
+      if (savedFloats) {
+        state.floats = { ...state.floats, ...JSON.parse(savedFloats) };
+      } else {
+        localStorage.setItem(getLocalKey(`floats_${state.todayKey}`), JSON.stringify(state.floats));
+      }
+
+      const savedTx = localStorage.getItem(getLocalKey('transactions'));
+      state.transactions = savedTx ? JSON.parse(savedTx) : {};
+
+      handleIncomingTransactionsAudioCheck();
+      onStateUpdated();
+    }
+
+    async function persistSettings(newSettings) {
+      state.settings = { ...state.settings, ...newSettings };
+      if (isFirebaseConfigured) {
+        await set(ref(db, `shops/${state.shopId}/settings`), state.settings);
+      } else {
+        localStorage.setItem(getLocalKey('settings'), JSON.stringify(state.settings));
+        onStateUpdated();
+      }
+    }
+
+    async function persistFloats(newFloats) {
+      state.floats = { ...state.floats, ...newFloats };
+      if (isFirebaseConfigured) {
+        await set(ref(db, `shops/${state.shopId}/floats/${state.todayKey}`), state.floats);
+      } else {
+        localStorage.setItem(getLocalKey(`floats_${state.todayKey}`), JSON.stringify(state.floats));
+        onStateUpdated();
+      }
+    }
+
+    async function createTransactionRecord(txPayload) {
+      const todayTxs = Object.values(state.transactions).filter(t => t.dateKey === state.todayKey);
+      const nextNum = todayTxs.length + 1;
+      const ticketNumber = `#${String(nextNum).padStart(3, '0')}`;
+      const id = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+      const record = {
+        id,
+        ticketNumber,
+        dateKey: state.todayKey,
+        timestamp: Date.now(),
+        status: 'pending',
+        ghanaCardVerified: false,
+        ...txPayload
+      };
+
+      if (isFirebaseConfigured) {
+        await set(ref(db, `shops/${state.shopId}/transactions/${id}`), record);
+      } else {
+        state.transactions[id] = record;
+        localStorage.setItem(getLocalKey('transactions'), JSON.stringify(state.transactions));
+        onStateUpdated();
+      }
+      return record;
+    }
+
+    async function updateTransactionRecord(txId, patch) {
+      if (isFirebaseConfigured) {
+        await update(ref(db, `shops/${state.shopId}/transactions/${txId}`), patch);
+      } else if (state.transactions[txId]) {
+        state.transactions[txId] = { ...state.transactions[txId], ...patch };
+        localStorage.setItem(getLocalKey('transactions'), JSON.stringify(state.transactions));
+        onStateUpdated();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * E. WEB AUDIO CHIME SYNTHESIZER (No external audio files needed)
+     * =========================================================================
+     */
+    let audioCtx = null;
+
+    window.toggleShiftAudio = function() {
+      state.attendant.soundEnabled = !state.attendant.soundEnabled;
+      if (state.attendant.soundEnabled) {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        playNotificationChime();
+        showToast("Shift Audio Alerts Enabled");
+      } else {
+        showToast("Audio Alerts Muted");
+      }
+      updateSoundToggleUI();
+    };
+
+    function updateSoundToggleUI() {
+      const btn = document.getElementById('soundToggleBtn');
+      const dot = document.getElementById('soundStatusDot');
+      const label = document.getElementById('soundToggleLabel');
+      if (!btn) return;
+
+      if (state.attendant.soundEnabled) {
+        btn.className = "btn-tactile flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 transition";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+        label.textContent = "Sound Active (Shift Live)";
+      } else {
+        btn.className = "btn-tactile flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition";
+        dot.className = "w-2 h-2 rounded-full bg-slate-500";
+        label.textContent = "Enable Sound / Start Shift";
+      }
+    }
+
+    window.playNotificationChime = function() {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+
+        [659.25, 987.77].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.65);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.7);
+        });
+      } catch (err) {
+        console.warn("Audio playback blocked until user interaction:", err);
+      }
+    };
+
+    function handleIncomingTransactionsAudioCheck() {
+      const pendingToday = Object.values(state.transactions).filter(
+        t => t.dateKey === state.todayKey && t.status === 'pending'
+      );
+      const currentIds = new Set(pendingToday.map(t => t.id));
+
+      if (state.attendant.initialLoadDone) {
+        let hasNew = false;
+        currentIds.forEach(id => {
+          if (!state.attendant.knownPendingIds.has(id)) {
+            hasNew = true;
+          }
+        });
+        if (hasNew && state.mode === 'attendant' && state.attendant.soundEnabled) {
+          playNotificationChime();
+        }
+      }
+
+      state.attendant.knownPendingIds = currentIds;
+      state.attendant.initialLoadDone = true;
+    }
+
+    /**
+     * =========================================================================
+     * F. GLOBAL UI & SUBSCRIPTION GUARD UPDATER
+     * =========================================================================
+     */
+    function onStateUpdated() {
+      const lockOverlay = document.getElementById('subscriptionLockScreen');
+      if (state.settings.active === false) {
+        document.getElementById('lockedShopIdLabel').textContent = state.settings.shopName || state.shopId;
+        document.getElementById('lockedShopIdCode').textContent = state.shopId;
+        lockOverlay.classList.remove('hidden');
+      } else {
+        lockOverlay.classList.add('hidden');
+      }
+
+      document.getElementById('kioskShopName').textContent = state.settings.shopName;
+      document.getElementById('dashShopName').textContent = state.settings.shopName;
+      document.getElementById('pinGateShopName').textContent = state.settings.shopName;
+
+      if (state.mode === 'client') {
+        updateKioskSummary();
+      } else {
+        renderAttendantDashboard();
+      }
+    }
+
+    window.adminReactivateDemo = async function() {
+      await persistSettings({ active: true });
+      showToast("Terminal subscription reactivated");
+    };
+
+    /**
+     * =========================================================================
+     * G. CLIENT KIOSK LOGIC
+     * =========================================================================
+     */
+    let countdownTimerInterval = null;
+
+    window.selectNetwork = function(net) {
+      state.kiosk.network = net;
+      ['MTN', 'Telecel', 'AT'].forEach(n => {
+        const btn = document.getElementById(`netBtn_${n}`);
+        if (!btn) return;
+        const check = btn.querySelector('.check-indicator');
+        if (n === net) {
+          btn.classList.add('ring-4', 'ring-slate-900', 'scale-[1.02]');
+          if (check) check.classList.remove('hidden');
+        } else {
+          btn.classList.remove('ring-4', 'ring-slate-900', 'scale-[1.02]');
+          if (check) check.classList.add('hidden');
+        }
+      });
+      updateKioskSummary();
+    };
+
+    window.selectTxType = function(type) {
+      state.kiosk.txType = type;
+      ['CASH_OUT', 'CASH_IN', 'TRANSFER'].forEach(t => {
+        const btn = document.getElementById(`typeBtn_${t}`);
+        if (!btn) return;
+        if (t === type) {
+          btn.classList.remove('border-slate-200', 'bg-slate-50');
+          btn.classList.add('border-emerald-600', 'bg-emerald-50/70', 'ring-2', 'ring-emerald-600/20');
+        } else {
+          btn.classList.add('border-slate-200', 'bg-slate-50');
+          btn.classList.remove('border-emerald-600', 'bg-emerald-50/70', 'ring-2', 'ring-emerald-600/20');
+        }
+      });
+
+      const routeWrap = document.getElementById('transferRouteWrapper');
+      const ghanaCardNotice = document.getElementById('ghanaCardNotice');
+      if (routeWrap) routeWrap.classList.toggle('hidden', type !== 'TRANSFER');
+      if (ghanaCardNotice) ghanaCardNotice.classList.toggle('hidden', type !== 'CASH_OUT');
+
+      updateKioskSummary();
+    };
+
+    window.selectTransferRoute = function(route) {
+      state.kiosk.transferRoute = route;
+      const onBtn = document.getElementById('routeBtn_ON_NET');
+      const crossBtn = document.getElementById('routeBtn_CROSS_NET');
+      if (onBtn && crossBtn) {
+        if (route === 'ON_NET') {
+          onBtn.className = "btn-tactile py-3 px-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold text-sm text-center";
+          crossBtn.className = "btn-tactile py-3 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm text-center";
+        } else {
+          crossBtn.className = "btn-tactile py-3 px-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold text-sm text-center";
+          onBtn.className = "btn-tactile py-3 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm text-center";
+        }
+      }
+      updateKioskSummary();
+    };
+
+    window.setPresetAmount = function(val) {
+      document.getElementById('kioskAmountInput').value = val;
+      handleKioskInput();
+    };
+
+    window.handleKioskInput = function() {
+      const phoneInput = document.getElementById('kioskPhoneInput');
+      phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+      const phoneMsg = document.getElementById('phoneValidationMsg');
+
+      if (phoneInput.value.length > 0) {
+        if (isValidGhanaPhone(phoneInput.value)) {
+          phoneMsg.textContent = "✓ Valid Ghana mobile number";
+          phoneMsg.className = "text-xs text-emerald-600 font-semibold mt-1";
+        } else {
+          phoneMsg.textContent = "Must be 10 digits starting with 02 or 05";
+          phoneMsg.className = "text-xs text-amber-600 font-medium mt-1";
+        }
+      } else {
+        phoneMsg.textContent = "10-digit Ghana number starting with 02 or 05";
+        phoneMsg.className = "text-xs text-slate-400 mt-1";
+      }
+
+      document.getElementById('kioskErrorBanner').classList.add('hidden');
+      updateKioskSummary();
+    };
+
+    function isValidGhanaPhone(phone) {
+      return /^0[25]\d{8}$/.test(phone);
+    }
+
+    function updateKioskSummary() {
+      const net = state.kiosk.network;
+      const type = state.kiosk.txType;
+      const route = state.kiosk.transferRoute;
+      const phone = document.getElementById('kioskPhoneInput').value.trim();
+      const amount = parseFloat(document.getElementById('kioskAmountInput').value) || 0;
+
+      const badge = document.getElementById('summaryNetworkBadge');
+      if (net === 'MTN') {
+        badge.textContent = 'MTN MoMo';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-[#FFCC00] text-[#1A1A1A]';
+      } else if (net === 'Telecel') {
+        badge.textContent = 'Telecel Cash';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-[#E60000] text-white';
+      } else {
+        badge.textContent = 'AT Money';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-[#0055A5] text-white';
+      }
+
+      const serviceMap = {
+        CASH_OUT: 'Cash Out (Withdrawal)',
+        CASH_IN: 'Cash In (Deposit)',
+        TRANSFER: `Transfer (${route === 'ON_NET' ? 'On-Net' : 'Cross-Network'})`
+      };
+      document.getElementById('summaryServiceLabel').textContent = serviceMap[type];
+      document.getElementById('summaryPhoneLabel').textContent = phone || '—';
+
+      const calc = calculateMoMoTariff({
+        network: net,
+        txType: type,
+        transferRoute: route,
+        amount,
+        customElevyRate: state.settings.eLevyRate
+      });
+
+      document.getElementById('summaryAmountLabel').textContent = formatGHS(calc.amount);
+      document.getElementById('summaryFeeLabel').textContent = formatGHS(calc.telcoFee);
+
+      const elevyRow = document.getElementById('summaryElevyRow');
+      if (Number(state.settings.eLevyRate) > 0 && type === 'TRANSFER') {
+        elevyRow.classList.remove('hidden');
+        document.getElementById('summaryElevyPct').textContent = state.settings.eLevyRate;
+        document.getElementById('summaryElevyLabel').textContent = formatGHS(calc.eLevy);
+      } else {
+        elevyRow.classList.add('hidden');
+      }
+
+      const cashTitle = document.getElementById('cashActionTitle');
+      const cashAmount = document.getElementById('cashActionAmount');
+      const cashSub = document.getElementById('cashActionSubtext');
+
+      if (type === 'CASH_OUT') {
+        cashTitle.textContent = 'Exact Cash You Will Receive';
+        cashTitle.className = 'text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1';
+        cashAmount.textContent = formatGHS(calc.totalCashToCustomer);
+        cashSub.textContent = `Telco fee of ${formatGHS(calc.telcoFee)} is deducted directly from your MoMo wallet.`;
+      } else {
+        cashTitle.textContent = 'Total Physical Cash to Hand Over';
+        cashTitle.className = 'text-xs font-bold uppercase tracking-wider text-amber-400 mb-1';
+        cashAmount.textContent = formatGHS(calc.totalCashToCustomer);
+        cashSub.textContent = calc.telcoFee > 0
+          ? `Includes ${formatGHS(calc.amount)} amount + ${formatGHS(calc.telcoFee)} telco fee.`
+          : 'Zero telco fees! Hand over exact deposit amount.';
+      }
+    }
+
+    window.submitKioskTransaction = async function() {
+      const phone = document.getElementById('kioskPhoneInput').value.trim();
+      const customerName = document.getElementById('kioskNameInput').value.trim();
+      const amount = parseFloat(document.getElementById('kioskAmountInput').value);
+      const errBanner = document.getElementById('kioskErrorBanner');
+
+      if (!isValidGhanaPhone(phone)) {
+        errBanner.textContent = "Please enter a valid 10-digit Ghana phone number starting with 02 or 05.";
+        errBanner.classList.remove('hidden');
+        document.getElementById('kioskPhoneInput').focus();
+        return;
+      }
+
+      if (!amount || amount <= 0) {
+        errBanner.textContent = "Please enter a valid transaction amount in GHS.";
+        errBanner.classList.remove('hidden');
+        document.getElementById('kioskAmountInput').focus();
+        return;
+      }
+
+      const calc = calculateMoMoTariff({
+        network: state.kiosk.network,
+        txType: state.kiosk.txType,
+        transferRoute: state.kiosk.transferRoute,
+        amount,
+        customElevyRate: state.settings.eLevyRate
+      });
+
+      const created = await createTransactionRecord({
+        network: state.kiosk.network,
+        txType: state.kiosk.txType,
+        transferRoute: state.kiosk.transferRoute,
+        phone,
+        customerName: customerName || 'Walk-in Customer',
+        amount: calc.amount,
+        telcoFee: calc.telcoFee,
+        eLevy: calc.eLevy,
+        totalCashToCustomer: calc.totalCashToCustomer,
+        agentCommission: calc.agentCommission
+      });
+
+      showTicketConfirmationModal(created);
+    };
+
+    function showTicketConfirmationModal(tx) {
+      const modal = document.getElementById('ticketSuccessModal');
+      document.getElementById('modalTicketNumber').textContent = tx.ticketNumber;
+      const typeLabel = tx.txType === 'CASH_OUT' ? 'Cash Out' : tx.txType === 'CASH_IN' ? 'Cash In' : 'Transfer';
+      document.getElementById('modalTicketSummary').textContent = `${tx.network} • ${typeLabel} • ${formatGHS(tx.amount)}`;
+
+      modal.classList.remove('hidden');
+
+      let remainingMs = 8000;
+      const bar = document.getElementById('modalCountdownBar');
+      const secText = document.getElementById('modalCountdownSeconds');
+      bar.style.width = '100%';
+      secText.textContent = '8';
+
+      if (countdownTimerInterval) clearInterval(countdownTimerInterval);
+      countdownTimerInterval = setInterval(() => {
+        remainingMs -= 100;
+        const pct = Math.max(0, (remainingMs / 8000) * 100);
+        bar.style.width = `${pct}%`;
+        secText.textContent = Math.ceil(remainingMs / 1000);
+
+        if (remainingMs <= 0) {
+          closeTicketModal();
+        }
+      }, 100);
+    }
+
+    window.closeTicketModal = function() {
+      if (countdownTimerInterval) clearInterval(countdownTimerInterval);
+      document.getElementById('ticketSuccessModal').classList.add('hidden');
+      resetKioskForm();
+    };
+
+    window.resetKioskForm = function() {
+      document.getElementById('kioskPhoneInput').value = '';
+      document.getElementById('kioskNameInput').value = '';
+      document.getElementById('kioskAmountInput').value = '';
+      document.getElementById('kioskErrorBanner').classList.add('hidden');
+      document.getElementById('phoneValidationMsg').textContent = "10-digit Ghana number starting with 02 or 05";
+      document.getElementById('phoneValidationMsg').className = "text-xs text-slate-400 mt-1";
+      selectNetwork('MTN');
+      selectTxType('CASH_OUT');
+      selectTransferRoute('ON_NET');
+    };
+
+    /**
+     * =========================================================================
+     * H. ATTENDANT PIN GATE & DASHBOARD RENDERING
+     * =========================================================================
+     */
+    window.pressPinDigit = function(digit) {
+      if (state.attendant.pinBuffer.length >= 4) return;
+      state.attendant.pinBuffer += digit;
+      updatePinDots();
+
+      if (state.attendant.pinBuffer.length === 4) {
+        setTimeout(verifyAttendantPin, 120);
+      }
+    };
+
+    window.backspacePin = function() {
+      state.attendant.pinBuffer = state.attendant.pinBuffer.slice(0, -1);
+      updatePinDots();
+    };
+
+    window.clearPinInput = function() {
+      state.attendant.pinBuffer = '';
+      document.getElementById('pinErrorText').textContent = '';
+      updatePinDots();
+    };
+
+    function updatePinDots() {
+      const dots = document.getElementById('pinDotsContainer').children;
+      for (let i = 0; i < 4; i++) {
+        if (i < state.attendant.pinBuffer.length) {
+          dots[i].className = "w-4 h-4 rounded-full bg-emerald-500 border-2 border-emerald-500 scale-110 transition-all";
+        } else {
+          dots[i].className = "w-4 h-4 rounded-full border-2 border-slate-300 transition-all";
+        }
+      }
+    }
+
+    function verifyAttendantPin() {
+      const expectedPin = String(state.settings.pin || '1234');
+      if (state.attendant.pinBuffer === expectedPin) {
+        state.attendant.unlocked = true;
+        sessionStorage.setItem(`momo_unlocked_${state.shopId}`, 'true');
+        document.getElementById('attendantPinGate').classList.add('hidden');
+        document.getElementById('attendantMainContent').classList.remove('hidden');
+        renderAttendantDashboard();
+      } else {
+        document.getElementById('pinErrorText').textContent = "Incorrect PIN. Try again.";
+        state.attendant.pinBuffer = '';
+        updatePinDots();
+      }
+    }
+
+    window.lockAttendantDashboard = function() {
+      state.attendant.unlocked = false;
+      state.attendant.pinBuffer = '';
+      sessionStorage.removeItem(`momo_unlocked_${state.shopId}`);
+      updatePinDots();
+      document.getElementById('attendantMainContent').classList.add('hidden');
+      document.getElementById('attendantPinGate').classList.remove('hidden');
+    };
+
+    window.switchDashTab = function(tabName) {
+      state.attendant.activeTab = tabName;
+      ['queue', 'history', 'eod'].forEach(t => {
+        const panel = document.getElementById(`dashTab_${t}`);
+        const btn = document.getElementById(`tabBtn_${t}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = t === 'eod'
+            ? "px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-sm"
+            : "px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white shadow-sm flex items-center gap-2";
+        } else {
+          panel.classList.add('hidden');
+          btn.className = t === 'eod'
+            ? "px-4 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200"
+            : "px-4 py-2 rounded-xl text-sm font-bold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 flex items-center gap-2";
+        }
+      });
+      renderAttendantDashboard();
+    };
+
+    function computeDailyMetrics() {
+      const todayTxs = Object.values(state.transactions)
+        .filter(t => t.dateKey === state.todayKey)
+        .sort((a, b) => a.timestamp - b.timestamp);
+
+      const pending = todayTxs.filter(t => t.status === 'pending');
+      const completed = todayTxs.filter(t => t.status === 'completed');
+
+      let liveCash = Number(state.floats.cash) || 0;
+      const liveECash = {
+        MTN: Number(state.floats.MTN) || 0,
+        Telecel: Number(state.floats.Telecel) || 0,
+        AT: Number(state.floats.AT) || 0
+      };
+
+      let totalCashInVol = 0, cashInCount = 0;
+      let totalCashOutVol = 0, cashOutCount = 0;
+      let totalTransferVol = 0, transferCount = 0;
+      let totalCommission = 0;
+
+      completed.forEach(tx => {
+        const amt = Number(tx.amount) || 0;
+        const fee = Number(tx.telcoFee) || 0;
+        const elevy = Number(tx.eLevy) || 0;
+        const comm = Number(tx.agentCommission) || 0;
+
+        if (tx.txType === 'CASH_IN') {
+          liveCash += (amt + fee);
+          if (liveECash[tx.network] !== undefined) liveECash[tx.network] -= amt;
+          totalCashInVol += amt;
+          cashInCount++;
+        } else if (tx.txType === 'TRANSFER') {
+          liveCash += (amt + fee + elevy);
+          if (liveECash[tx.network] !== undefined) liveECash[tx.network] -= amt;
+          totalTransferVol += amt;
+          transferCount++;
+        } else if (tx.txType === 'CASH_OUT') {
+          liveCash -= amt;
+          if (liveECash[tx.network] !== undefined) liveECash[tx.network] += (amt + comm);
+          totalCashOutVol += amt;
+          cashOutCount++;
+          totalCommission += comm;
+        }
+      });
+
+      return {
+        todayTxs,
+        pending,
+        completed,
+        liveCash,
+        liveECash,
+        totalCashInVol,
+        cashInCount,
+        totalCashOutVol,
+        cashOutCount,
+        totalTransferVol,
+        transferCount,
+        totalCommission
+      };
+    }
+
+    function renderAttendantDashboard() {
+      if (!state.attendant.unlocked) return;
+
+      const m = computeDailyMetrics();
+
+      document.getElementById('liveCashBalance').textContent = formatGHS(m.liveCash);
+      document.getElementById('openCashLabel').textContent = formatNumber(state.floats.cash);
+
+      document.getElementById('liveMtnBalance').textContent = formatGHS(m.liveECash.MTN);
+      document.getElementById('openMtnLabel').textContent = formatNumber(state.floats.MTN);
+
+      document.getElementById('liveTelecelBalance').textContent = formatGHS(m.liveECash.Telecel);
+      document.getElementById('openTelecelLabel').textContent = formatNumber(state.floats.Telecel);
+
+      document.getElementById('liveAtBalance').textContent = formatGHS(m.liveECash.AT);
+      document.getElementById('openAtLabel').textContent = formatNumber(state.floats.AT);
+
+      document.getElementById('liveCommissionTotal').textContent = formatGHS(m.totalCommission);
+      document.getElementById('completedCountBadge').textContent = m.completed.length;
+      document.getElementById('pendingQueueCount').textContent = m.pending.length;
+
+      const queueGrid = document.getElementById('pendingQueueGrid');
+      const emptyBox = document.getElementById('pendingQueueEmpty');
+
+      if (m.pending.length === 0) {
+        emptyBox.classList.remove('hidden');
+        queueGrid.innerHTML = '';
+      } else {
+        emptyBox.classList.add('hidden');
+        queueGrid.innerHTML = m.pending.map(tx => renderQueueCardHTML(tx)).join('');
+      }
+
+      renderLedgerTable(m.todayTxs);
+      renderEndOfDayTab(m);
+    }
+
+    function renderQueueCardHTML(tx) {
+      const netBadgeClass = tx.network === 'MTN'
+        ? 'bg-[#FFCC00] text-[#1A1A1A]'
+        : tx.network === 'Telecel'
+          ? 'bg-[#E60000] text-white'
+          : 'bg-[#0055A5] text-white';
+
+      const typeBadgeClass = tx.txType === 'CASH_OUT'
+        ? 'bg-amber-100 text-amber-800 border-amber-200'
+        : tx.txType === 'CASH_IN'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : 'bg-blue-100 text-blue-800 border-blue-200';
+
+      const typeText = tx.txType === 'CASH_OUT'
+        ? 'CASH OUT'
+        : tx.txType === 'CASH_IN'
+          ? 'CASH IN'
+          : `TRANSFER (${tx.transferRoute === 'ON_NET' ? 'ON-NET' : 'CROSS'})`;
+
+      const timeStr = new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const isCashOut = tx.txType === 'CASH_OUT';
+
+      return `
+        <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-xl font-black text-slate-900 bg-slate-100 px-3 py-1 rounded-xl">${tx.ticketNumber}</span>
+                <span class="text-xs text-slate-400 font-medium">${timeStr}</span>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${netBadgeClass}">
+                ${tx.network}
+              </span>
+            </div>
+
+            <div class="mb-3">
+              <span class="inline-block px-2.5 py-1 rounded-lg border text-[11px] font-extrabold tracking-wide ${typeBadgeClass}">
+                ${typeText}
+              </span>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-center justify-between mb-3">
+              <div>
+                <div class="text-xs font-bold text-slate-800">${escapeHTML(tx.customerName || 'Walk-in Customer')}</div>
+                <div class="font-mono text-base font-extrabold text-slate-900 tracking-wide">${tx.phone}</div>
+              </div>
+              <button
+                type="button"
+                onclick="copyPhoneToClipboard('${tx.phone}')"
+                class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-700 shadow-sm"
+              >
+                Copy #
+              </button>
+            </div>
+
+            <div class="space-y-1.5 text-xs bg-slate-900 text-white rounded-2xl p-3.5">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Principal Amount:</span>
+                <span class="font-mono font-bold">${formatGHS(tx.amount)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Telco Fee:</span>
+                <span class="font-mono text-amber-400 font-bold">${formatGHS(tx.telcoFee)}</span>
+              </div>
+              <div class="flex justify-between pt-1.5 border-t border-slate-800 text-sm">
+                <span class="font-bold text-emerald-400">${isCashOut ? 'Pay Customer Cash:' : 'Collect Cash:'}</span>
+                <span class="font-mono font-black text-white">${formatGHS(tx.totalCashToCustomer)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            ${isCashOut ? `
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="ghanaCardChk_${tx.id}"
+                  onchange="toggleCompleteBtn('${tx.id}')"
+                  class="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                />
+                <span class="text-xs font-extrabold text-amber-950">Ghana Card Verified</span>
+              </label>
+            ` : ''}
+
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                onclick="declineTransaction('${tx.id}')"
+                class="col-span-1 py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition"
+              >
+                Decline
+              </button>
+              <button
+                id="completeBtn_${tx.id}"
+                onclick="completeTransaction('${tx.id}')"
+                ${isCashOut ? 'disabled' : ''}
+                class="col-span-2 py-2.5 px-3 rounded-xl font-extrabold text-xs transition ${
+                  isCashOut
+                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm btn-tactile'
+                }"
+              >
+                Complete Transaction
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.toggleCompleteBtn = function(txId) {
+      const chk = document.getElementById(`ghanaCardChk_${txId}`);
+      const btn = document.getElementById(`completeBtn_${txId}`);
+      if (!chk || !btn) return;
+      if (chk.checked) {
+        btn.disabled = false;
+        btn.className = "col-span-2 py-2.5 px-3 rounded-xl font-extrabold text-xs transition bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm btn-tactile";
+      } else {
+        btn.disabled = true;
+        btn.className = "col-span-2 py-2.5 px-3 rounded-xl font-extrabold text-xs transition bg-slate-200 text-slate-400 cursor-not-allowed";
+      }
+    };
+
+    window.completeTransaction = async function(txId) {
+      const tx = state.transactions[txId];
+      if (!tx) return;
+      if (tx.txType === 'CASH_OUT') {
+        const chk = document.getElementById(`ghanaCardChk_${txId}`);
+        if (!chk || !chk.checked) {
+          showToast("Please verify Ghana Card first");
+          return;
+        }
+      }
+      await updateTransactionRecord(txId, {
+        status: 'completed',
+        ghanaCardVerified: tx.txType === 'CASH_OUT',
+        completedAt: Date.now()
+      });
+      showToast(`Ticket ${tx.ticketNumber} Completed!`);
+    };
+
+    window.declineTransaction = async function(txId) {
+      const tx = state.transactions[txId];
+      if (!tx) return;
+      await updateTransactionRecord(txId, {
+        status: 'cancelled',
+        cancelledAt: Date.now()
+      });
+      showToast(`Ticket ${tx.ticketNumber} Declined`);
+    };
+
+    function renderLedgerTable(todayTxs) {
+      const tbody = document.getElementById('ledgerTableBody');
+      const query = (document.getElementById('ledgerSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = [...todayTxs]
+        .reverse()
+        .filter(tx => {
+          if (!query) return true;
+          return (
+            tx.ticketNumber.toLowerCase().includes(query) ||
+            tx.phone.includes(query) ||
+            (tx.customerName || '').toLowerCase().includes(query)
+          );
+        });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">No transactions recorded yet today.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(tx => {
+        const timeStr = new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const statusBadge = tx.status === 'completed'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Completed</span>'
+          : tx.status === 'cancelled'
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Declined</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pending</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-4 font-mono font-bold text-slate-900">${tx.ticketNumber}</td>
+            <td class="py-3 px-4 text-slate-500">${timeStr}</td>
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-800">${escapeHTML(tx.customerName || 'Walk-in')}</div>
+              <div class="font-mono text-[11px] text-slate-500">${tx.phone}</div>
+            </td>
+            <td class="py-3 px-4 font-bold">${tx.network}</td>
+            <td class="py-3 px-4 font-semibold">${tx.txType.replace('_', ' ')}</td>
+            <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">${formatNumber(tx.amount)}</td>
+            <td class="py-3 px-4 text-right font-mono text-slate-600">${formatNumber(tx.telcoFee)}</td>
+            <td class="py-3 px-4 text-right font-mono font-semibold text-emerald-700">${formatNumber(tx.agentCommission || 0)}</td>
+            <td class="py-3 px-4">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /**
+     * =========================================================================
+     * I. END-OF-DAY RECONCILIATION & WHATSAPP REPORT GENERATOR
+     * =========================================================================
+     */
+    let latestMetricsCache = null;
+
+    function renderEndOfDayTab(m) {
+      latestMetricsCache = m;
+      document.getElementById('eodDateBadge').textContent = state.todayKey;
+      document.getElementById('eodCashInTotal').textContent = formatGHS(m.totalCashInVol);
+      document.getElementById('eodCashInCount').textContent = `${m.cashInCount} txns`;
+
+      document.getElementById('eodCashOutTotal').textContent = formatGHS(m.totalCashOutVol);
+      document.getElementById('eodCashOutCount').textContent = `${m.cashOutCount} txns`;
+
+      document.getElementById('eodTransferTotal').textContent = formatGHS(m.totalTransferVol);
+      document.getElementById('eodTransferCount').textContent = `${m.transferCount} txns`;
+
+      document.getElementById('eodCommTotal').textContent = formatGHS(m.totalCommission);
+      document.getElementById('eodExpectedCash').textContent = formatGHS(m.liveCash);
+
+      document.getElementById('eodClosingMtn').textContent = formatGHS(m.liveECash.MTN);
+      document.getElementById('eodClosingTelecel').textContent = formatGHS(m.liveECash.Telecel);
+      document.getElementById('eodClosingAt').textContent = formatGHS(m.liveECash.AT);
+
+      document.getElementById('eodOwnerPhoneDisplay').textContent = `+${state.settings.ownerWhatsApp || '233...'}`;
+
+      updateEodReportPreview();
+    }
+
+    window.updateEodReportPreview = function() {
+      if (!latestMetricsCache) return;
+      const m = latestMetricsCache;
+      const actualVal = parseFloat(document.getElementById('actualCountedCashInput').value);
+      const varRow = document.getElementById('eodVarianceRow');
+      const varVal = document.getElementById('eodVarianceValue');
+
+      let varianceLine = '';
+      if (!isNaN(actualVal)) {
+        const diff = Math.round((actualVal - m.liveCash) * 100) / 100;
+        varRow.classList.remove('hidden');
+        if (diff === 0) {
+          varVal.textContent = "GHS 0.00 (Balanced ✓)";
+          varVal.className = "font-mono text-emerald-700";
+          varianceLine = `\n• Actual Counted Cash: GHS ${formatNumber(actualVal)} (Balanced)`;
+        } else if (diff > 0) {
+          varVal.textContent = `+GHS ${formatNumber(diff)} (Overage)`;
+          varVal.className = "font-mono text-blue-700";
+          varianceLine = `\n• Actual Counted Cash: GHS ${formatNumber(actualVal)} (+GHS ${formatNumber(diff)} Overage)`;
+        } else {
+          varVal.textContent = `-GHS ${formatNumber(Math.abs(diff))} (Shortage)`;
+          varVal.className = "font-mono text-rose-700";
+          varianceLine = `\n• Actual Counted Cash: GHS ${formatNumber(actualVal)} (-GHS ${formatNumber(Math.abs(diff))} Shortage)`;
+        }
+      } else {
+        varRow.classList.add('hidden');
+      }
+
+      const reportText = [
+        `📊 *DAILY MOMO CLOSE OF BUSINESS REPORT*`,
+        `🏪 *Shop:* ${state.settings.shopName} (${state.shopId})`,
+        `📅 *Date:* ${state.todayKey}`,
+        ``,
+        `📥 *Cash-Ins (Deposits):* GHS ${formatNumber(m.totalCashInVol)} (${m.cashInCount} txns)`,
+        `📤 *Cash-Outs (Withdrawals):* GHS ${formatNumber(m.totalCashOutVol)} (${m.cashOutCount} txns)`,
+        `🔄 *Transfers:* GHS ${formatNumber(m.totalTransferVol)} (${m.transferCount} txns)`,
+        `💰 *Est. Agent Commissions:* GHS ${formatNumber(m.totalCommission)}`,
+        ``,
+        `💵 *CLOSING CASH & E-CASH FLOATS:*`,
+        `• Expected Physical Cash: GHS ${formatNumber(m.liveCash)}${varianceLine}`,
+        `• MTN MoMo Float: GHS ${formatNumber(m.liveECash.MTN)}`,
+        `• Telecel Cash Float: GHS ${formatNumber(m.liveECash.Telecel)}`,
+        `• AT Money Float: GHS ${formatNumber(m.liveECash.AT)}`,
+        ``,
+        `✅ Total Completed Tickets: ${m.completed.length}`
+      ].join('\n');
+
+      document.getElementById('whatsappReportPreview').textContent = reportText;
+    };
+
+    window.sendWhatsAppReport = function() {
+      const text = document.getElementById('whatsappReportPreview').textContent;
+      const cleanPhone = String(state.settings.ownerWhatsApp || '233240000000').replace(/\D/g, '');
+      const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank');
+    };
+
+    window.copyReportToClipboard = function() {
+      const text = document.getElementById('whatsappReportPreview').textContent;
+      copyTextFallback(text, "End-of-Day report copied to clipboard!");
+    };
+
+    /**
+     * =========================================================================
+     * J. MODALS (Opening Floats, Shop Settings, Manual Walk-In)
+     * =========================================================================
+     */
+    window.openFloatModal = function() {
+      document.getElementById('floatModalDate').textContent = state.todayKey;
+      document.getElementById('inputOpenCash').value = state.floats.cash;
+      document.getElementById('inputOpenMtn').value = state.floats.MTN;
+      document.getElementById('inputOpenTelecel').value = state.floats.Telecel;
+      document.getElementById('inputOpenAt').value = state.floats.AT;
+      document.getElementById('floatModal').classList.remove('hidden');
+    };
+
+    window.closeFloatModal = function() {
+      document.getElementById('floatModal').classList.add('hidden');
+    };
+
+    window.saveOpeningFloats = async function() {
+      await persistFloats({
+        cash: parseFloat(document.getElementById('inputOpenCash').value) || 0,
+        MTN: parseFloat(document.getElementById('inputOpenMtn').value) || 0,
+        Telecel: parseFloat(document.getElementById('inputOpenTelecel').value) || 0,
+        AT: parseFloat(document.getElementById('inputOpenAt').value) || 0
+      });
+      closeFloatModal();
+      showToast("Morning opening floats updated");
+    };
+
+    window.openSettingsModal = function() {
+      document.getElementById('setShopNameInput').value = state.settings.shopName;
+      document.getElementById('setOwnerWhatsAppInput').value = state.settings.ownerWhatsApp || '';
+      document.getElementById('setPinInput').value = state.settings.pin || '1234';
+      document.getElementById('setElevyInput').value = state.settings.eLevyRate ?? 0;
+      document.getElementById('setActiveCheckbox').checked = state.settings.active !== false;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    };
+
+    window.closeSettingsModal = function() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    };
+
+    window.saveShopSettings = async function() {
+      const pinVal = document.getElementById('setPinInput').value.trim();
+      if (!/^\d{4}$/.test(pinVal)) {
+        showToast("PIN must be exactly 4 digits");
+        return;
+      }
+      await persistSettings({
+        shopName: document.getElementById('setShopNameInput').value.trim() || state.settings.shopName,
+        ownerWhatsApp: document.getElementById('setOwnerWhatsAppInput').value.replace(/\D/g, '') || '233240000000',
+        pin: pinVal,
+        eLevyRate: parseFloat(document.getElementById('setElevyInput').value) || 0,
+        active: document.getElementById('setActiveCheckbox').checked
+      });
+      closeSettingsModal();
+      showToast("Shop settings saved");
+    };
+
+    window.openQuickWalkInModal = function() {
+      document.getElementById('walkInModal').classList.remove('hidden');
+    };
+
+    window.closeWalkInModal = function() {
+      document.getElementById('walkInModal').classList.add('hidden');
+    };
+
+    window.toggleWalkInRoute = function() {
+      const t = document.getElementById('walkInType').value;
+      document.getElementById('walkInRouteDiv').classList.toggle('hidden', t !== 'TRANSFER');
+    };
+
+    window.submitManualWalkIn = async function() {
+      const network = document.getElementById('walkInNetwork').value;
+      const txType = document.getElementById('walkInType').value;
+      const transferRoute = document.getElementById('walkInRoute').value;
+      const phone = document.getElementById('walkInPhone').value.replace(/\D/g, '');
+      const amount = parseFloat(document.getElementById('walkInAmount').value);
+      const customerName = document.getElementById('walkInName').value.trim();
+
+      if (!isValidGhanaPhone(phone)) {
+        showToast("Enter valid 10-digit Ghana phone");
+        return;
+      }
+      if (!amount || amount <= 0) {
+        showToast("Enter valid GHS amount");
+        return;
+      }
+
+      const calc = calculateMoMoTariff({
+        network,
+        txType,
+        transferRoute,
+        amount,
+        customElevyRate: state.settings.eLevyRate
+      });
+
+      const created = await createTransactionRecord({
+        network,
+        txType,
+        transferRoute,
+        phone,
+        customerName: customerName || 'Counter Walk-in',
+        amount: calc.amount,
+        telcoFee: calc.telcoFee,
+        eLevy: calc.eLevy,
+        totalCashToCustomer: calc.totalCashToCustomer,
+        agentCommission: calc.agentCommission
+      });
+
+      document.getElementById('walkInPhone').value = '';
+      document.getElementById('walkInAmount').value = '';
+      document.getElementById('walkInName').value = '';
+      closeWalkInModal();
+      showToast(`Ticket ${created.ticketNumber} added to queue`);
+    };
+
+    /**
+     * =========================================================================
+     * K. UTILITIES, SAFE NAVIGATION & BOOTSTRAP
+     * =========================================================================
+     */
+    function formatGHS(num) {
+      return `GHS ${formatNumber(num)}`;
+    }
+
+    function formatNumber(num) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.copyPhoneToClipboard = function(phone) {
+      copyTextFallback(phone, `Copied ${phone}`);
+    };
+
+    function copyTextFallback(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast("Unable to copy automatically");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    window.launchFromLanding = function(targetMode) {
+      const inputVal = document.getElementById('shopIdInput').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      const chosenShop = inputVal || 'demo_shop';
+      navigateToShop(chosenShop, targetMode);
+    };
+
+    window.navigateToShop = function(targetShopId, targetMode) {
+      const cleanShop = String(targetShopId || 'demo_shop').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'demo_shop';
+      const cleanMode = targetMode === 'attendant' ? 'attendant' : 'client';
+      const isShopChanging = state.shopId !== cleanShop;
+
+      state.shopId = cleanShop;
+      state.mode = cleanMode;
+
+      try {
+        if (window.location.protocol !== 'blob:') {
+          const nextUrl = `${window.location.pathname}?shop=${encodeURIComponent(cleanShop)}&mode=${cleanMode}`;
+          window.history.replaceState({ shop: cleanShop, mode: cleanMode }, '', nextUrl);
+        }
+      } catch (e) {
+        // Ignore history restrictions in sandboxed environments
+      }
+
+      if (isShopChanging) {
+        state.attendant.unlocked = false;
+        state.attendant.pinBuffer = '';
+        state.attendant.initialLoadDone = false;
+        state.attendant.knownPendingIds = new Set();
+        initApp();
+      } else {
+        renderActiveModeView();
+      }
+    };
+
+    let clockIntervalId = null;
+
+    function updateClocks() {
+      const now = new Date();
+      const formatted = now.toLocaleDateString('en-GH', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      }) + ' • ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const kClock = document.getElementById('kioskDateTime');
+      if (kClock) kClock.textContent = formatted;
+      const dClock = document.getElementById('dashTodayDate');
+      if (dClock) dClock.textContent = state.todayKey;
+    }
+
+    function renderActiveModeView() {
+      document.getElementById('landingView').classList.add('hidden');
+      document.getElementById('clientView').classList.add('hidden');
+      document.getElementById('attendantView').classList.add('hidden');
+
+      if (state.mode === 'client') {
+        document.getElementById('clientView').classList.remove('hidden');
+        selectNetwork(state.kiosk.network || 'MTN');
+        selectTxType(state.kiosk.txType || 'CASH_OUT');
+        selectTransferRoute(state.kiosk.transferRoute || 'ON_NET');
+        updateKioskSummary();
+      } else {
+        document.getElementById('attendantView').classList.remove('hidden');
+        document.getElementById('dashShopIdText').textContent = state.shopId;
+
+        if (sessionStorage.getItem(`momo_unlocked_${state.shopId}`) === 'true' || state.attendant.unlocked) {
+          state.attendant.unlocked = true;
+          document.getElementById('attendantPinGate').classList.add('hidden');
+          document.getElementById('attendantMainContent').classList.remove('hidden');
+          renderAttendantDashboard();
+        } else {
+          document.getElementById('attendantPinGate').classList.remove('hidden');
+          document.getElementById('attendantMainContent').classList.add('hidden');
+          updatePinDots();
+        }
+      }
+    }
+
+    function initApp() {
+      if (!state.shopId) {
+        document.getElementById('landingView').classList.remove('hidden');
+        return;
+      }
+
+      updateClocks();
+      if (!clockIntervalId) {
+        clockIntervalId = setInterval(updateClocks, 15000);
+      }
+
+      renderActiveModeView();
+      initDataStore();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
