@@ -3101,9 +3101,14 @@
     }
 
     window.launchFromLanding = function(targetMode) {
-      const inputVal = sanitizeShopCode(document.getElementById('shopIdInput').value);
-      const chosenShop = inputVal || 'demo_shop';
-      navigateToShop(chosenShop, targetMode);
+      const rawInput = document.getElementById('shopIdInput').value;
+      const inputVal = sanitizeShopCode(rawInput);
+      if (!inputVal) {
+        showToast("Please enter an Assigned Shop Code first");
+        document.getElementById('shopIdInput').focus();
+        return;
+      }
+      navigateToShop(inputVal, targetMode);
     };
 
     window.navigateToShop = function(targetShopId, targetMode) {
