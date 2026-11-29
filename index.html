@@ -97,9 +97,14 @@
       <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs text-slate-500 mb-6">
         Terminal ID: <span id="lockedShopIdCode" class="font-mono font-semibold text-slate-800"></span>
       </div>
-      <button onclick="adminReactivateDemo()" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold btn-tactile">
-        Admin Override: Reactivate Terminal (Demo)
-      </button>
+      <div class="space-y-2.5">
+        <button onclick="adminReactivateWithPin()" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold btn-tactile">
+          Super Admin Override: Reactivate Terminal
+        </button>
+        <button id="lockScreenSwitchShopBtn" onclick="returnToShopPortal()" class="hidden w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold btn-tactile">
+          Switch to Another Shop
+        </button>
+      </div>
     </div>
   </div>
 
@@ -110,26 +115,73 @@
     <div class="max-w-lg w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
       <div class="bg-slate-900 px-8 py-7 text-white relative overflow-hidden">
         <div class="absolute -right-8 -top-8 w-36 h-36 bg-emerald-500/20 rounded-full blur-2xl"></div>
-        <div class="flex items-center gap-3 mb-2">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">
-            ₵
+        <div class="flex items-center justify-between gap-3 mb-2">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">
+              ₵
+            </div>
+            <div>
+              <h1 class="text-xl font-extrabold tracking-tight">Ghana MoMo Express</h1>
+              <p class="text-xs text-emerald-400 font-medium">Multi-Shop Kiosk & Attendant OS</p>
+            </div>
           </div>
-          <div>
-            <h1 class="text-xl font-extrabold tracking-tight">Ghana MoMo Express</h1>
-            <p class="text-xs text-emerald-400 font-medium">Multi-Shop Kiosk & Attendant OS</p>
-          </div>
+          <span id="landingSuperAdminBadge" class="hidden px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950">
+            Super Admin
+          </span>
         </div>
       </div>
 
       <div class="p-6 sm:p-8 space-y-6">
+        <!-- Super Admin Unlock Bar on Landing Portal -->
+        <div id="landingSuperAdminUnlockBox" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Super Admin Access</span>
+            <span class="text-[11px] text-slate-400">View & switch all branches</span>
+          </div>
+          <div class="flex gap-2">
+            <input
+              type="password"
+              id="landingSuperAdminPinInput"
+              placeholder="Enter Super Admin PIN"
+              onkeydown="if(event.key==='Enter') unlockSuperAdminFromLanding()"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-slate-900 focus:outline-none font-mono text-sm font-bold text-slate-900"
+            />
+            <button
+              type="button"
+              onclick="unlockSuperAdminFromLanding()"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold btn-tactile"
+            >
+              Unlock
+            </button>
+          </div>
+        </div>
+
+        <!-- Existing Shops Quick Picker (ONLY visible when Super Admin is unlocked) -->
+        <div id="landingExistingShopsBox" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="landingShopSelect" class="block text-xs font-bold uppercase tracking-wider text-emerald-700">
+              All Registered Shops (Super Admin)
+            </label>
+            <button type="button" onclick="lockSuperAdminSession()" class="text-[11px] font-bold text-rose-600 hover:underline">
+              Lock Admin
+            </button>
+          </div>
+          <select
+            id="landingShopSelect"
+            onchange="onLandingShopDropdownChange()"
+            class="w-full px-4 py-3.5 rounded-xl border-2 border-emerald-200 bg-emerald-50/40 focus:border-emerald-600 focus:outline-none text-sm font-bold text-slate-900 transition"
+          >
+          </select>
+        </div>
+
         <div>
           <label for="shopIdInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-            Enter Shop Code
+            Assigned Shop Code
           </label>
           <input
             type="text"
             id="shopIdInput"
-            placeholder="e.g. focused_wise_01 or demo_shop"
+            placeholder="Enter assigned shop code..."
             class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-200 focus:border-emerald-600 focus:outline-none font-mono text-base font-semibold text-slate-900 transition"
           />
         </div>
@@ -379,7 +431,7 @@
             </div>
           </div>
 
-          <!-- Sender & Receiver Names (Optional on Kiosk so attendant can enter verbally if client cannot spell) -->
+          <!-- Sender & Receiver Names -->
           <div class="pt-2 border-t border-slate-100 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-slate-600">Sender & Receiver Names <span class="text-slate-400 font-normal">(Optional — Attendant can enter at counter)</span></span>
@@ -510,47 +562,94 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 4. ATTENDANT & OWNER DASHBOARD (?mode=attendant)                      -->
+  <!-- 4. ATTENDANT & SUPER ADMIN DASHBOARD (?mode=attendant)                -->
   <!-- ===================================================================== -->
   <div id="attendantView" class="hidden flex-1 flex flex-col bg-slate-100">
     
-    <!-- 4-Digit PIN Lock Gate -->
+    <!-- Dual Login Gate: Attendant 4-Digit PIN OR Super Admin Master PIN -->
     <div id="attendantPinGate" class="flex-1 flex items-center justify-center p-4 bg-slate-900">
       <div class="max-w-sm w-full bg-white rounded-3xl p-7 shadow-2xl text-center">
         <div class="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-400 flex items-center justify-center mx-auto mb-3 font-black text-xl">
           ₵
         </div>
         <h2 id="pinGateShopName" class="text-lg font-extrabold text-slate-900">Shop Terminal</h2>
-        <p class="text-xs text-slate-500 mb-5">Enter 4-Digit Attendant / Owner PIN</p>
+        <p class="text-xs text-slate-500 mb-4">Shop ID: <span id="pinGateShopId" class="font-mono font-bold text-slate-700"></span></p>
 
-        <!-- PIN Dots -->
-        <div id="pinDotsContainer" class="flex justify-center gap-3 mb-2">
-          <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
-          <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
-          <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
-          <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+        <!-- Role Tab Switcher on Login Gate -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 mb-5">
+          <button
+            type="button"
+            id="loginRoleTab_staff"
+            onclick="switchLoginRoleMode('staff')"
+            class="py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition"
+          >
+            Shop Staff PIN
+          </button>
+          <button
+            type="button"
+            id="loginRoleTab_superadmin"
+            onclick="switchLoginRoleMode('superadmin')"
+            class="py-2 rounded-lg text-xs font-extrabold text-slate-500 hover:text-slate-900 transition"
+          >
+            Super Admin
+          </button>
         </div>
-        <p id="pinErrorText" class="text-xs text-rose-600 font-semibold h-4 mb-4"></p>
 
-        <!-- Tactile Keypad -->
-        <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
-          <button onclick="pressPinDigit('1')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">1</button>
-          <button onclick="pressPinDigit('2')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">2</button>
-          <button onclick="pressPinDigit('3')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">3</button>
-          <button onclick="pressPinDigit('4')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">4</button>
-          <button onclick="pressPinDigit('5')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">5</button>
-          <button onclick="pressPinDigit('6')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">6</button>
-          <button onclick="pressPinDigit('7')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">7</button>
-          <button onclick="pressPinDigit('8')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">8</button>
-          <button onclick="pressPinDigit('9')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">9</button>
-          <button onclick="clearPinInput()" class="btn-tactile py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">CLEAR</button>
-          <button onclick="pressPinDigit('0')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">0</button>
-          <button onclick="backspacePin()" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">&larr;</button>
+        <!-- STAFF 4-DIGIT KEYPAD -->
+        <div id="staffKeypadPanel">
+          <p class="text-xs text-slate-500 mb-4">Enter 4-Digit Shop Attendant PIN</p>
+          <div id="pinDotsContainer" class="flex justify-center gap-3 mb-2">
+            <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+            <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+            <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+            <div class="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+          </div>
+          <p id="pinErrorText" class="text-xs text-rose-600 font-semibold h-4 mb-4"></p>
+
+          <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
+            <button onclick="pressPinDigit('1')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">1</button>
+            <button onclick="pressPinDigit('2')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">2</button>
+            <button onclick="pressPinDigit('3')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">3</button>
+            <button onclick="pressPinDigit('4')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">4</button>
+            <button onclick="pressPinDigit('5')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">5</button>
+            <button onclick="pressPinDigit('6')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">6</button>
+            <button onclick="pressPinDigit('7')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">7</button>
+            <button onclick="pressPinDigit('8')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">8</button>
+            <button onclick="pressPinDigit('9')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">9</button>
+            <button onclick="clearPinInput()" class="btn-tactile py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">CLEAR</button>
+            <button onclick="pressPinDigit('0')" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 font-mono text-xl font-bold text-slate-900">0</button>
+            <button onclick="backspacePin()" class="btn-tactile py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">&larr;</button>
+          </div>
+        </div>
+
+        <!-- SUPER ADMIN MASTER PIN INPUT -->
+        <div id="superAdminLoginPanel" class="hidden space-y-4 text-left">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <strong>Super Admin Mode:</strong> Unlocks multi-shop switching, creating new branches, and delegating temporary shop admin rights.
+          </div>
+          <div>
+            <label for="superAdminPinField" class="block text-xs font-bold text-slate-700 mb-1">Master Super Admin PIN</label>
+            <input
+              type="password"
+              id="superAdminPinField"
+              placeholder="Enter Master PIN..."
+              onkeydown="if(event.key==='Enter') verifySuperAdminLogin()"
+              class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none font-mono text-base font-bold text-slate-900 uppercase"
+            />
+          </div>
+          <p id="superAdminErrorText" class="text-xs text-rose-600 font-semibold h-4"></p>
+          <button
+            type="button"
+            onclick="verifySuperAdminLogin()"
+            class="btn-tactile w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-extrabold text-sm shadow-lg"
+          >
+            Unlock as Super Admin
+          </button>
         </div>
 
         <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
           <button type="button" id="pinGateKioskLink" onclick="navigateToShop(state.shopId, 'client')" class="hover:text-slate-700 font-medium">&larr; Kiosk Mode</button>
-          <span>Default PIN: 1234</span>
+          <button type="button" id="pinGateAllShopsLink" onclick="returnToShopPortal()" class="hidden hover:text-slate-700 font-medium">All Shops</button>
         </div>
       </div>
     </div>
@@ -565,8 +664,11 @@
               ₵
             </div>
             <div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <h1 id="dashShopName" class="font-extrabold text-base sm:text-lg leading-tight">Shop Dashboard</h1>
+                <span id="dashRoleBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700">
+                  Attendant
+                </span>
                 <span id="dashSyncBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   Sync Active
                 </span>
@@ -578,6 +680,27 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <!-- SUPER ADMIN ONLY: Isolated Shop Switcher Dropdown -->
+            <div id="superAdminShopSwitcherWrap" class="hidden flex items-center gap-1.5 bg-slate-800 border border-amber-500/40 rounded-xl px-2.5 py-1.5">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Shop:</span>
+              <select
+                id="dashShopSwitcher"
+                onchange="switchShopFromDropdown(this.value)"
+                aria-label="Switch Shop"
+                class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer pr-1"
+              >
+              </select>
+            </div>
+
+            <!-- SUPER ADMIN ONLY: Add New Shop Button -->
+            <button
+              id="superAdminNewShopBtn"
+              onclick="openNewShopModal()"
+              class="hidden px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition shadow-sm"
+            >
+              + New Shop
+            </button>
+
             <!-- Enable Sound / Start Shift Toggle -->
             <button
               id="soundToggleBtn"
@@ -588,9 +711,11 @@
               <span id="soundToggleLabel">Enable Sound / Start Shift</span>
             </button>
 
+            <!-- Settings Button (Visible to Super Admin OR when Shop Staff Admin Rights are granted) -->
             <button
+              id="dashSettingsBtn"
               onclick="openSettingsModal()"
-              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition"
+              class="hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition"
             >
               Settings
             </button>
@@ -625,8 +750,9 @@
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Live Drawer & E-Cash Floats</h2>
             </div>
             <button
+              id="setOpeningFloatsBtn"
               onclick="openFloatModal()"
-              class="text-xs font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-1.5 transition"
+              class="hidden text-xs font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-1.5 transition"
             >
               <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -916,7 +1042,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 5. MODALS (Opening Floats, Shop Settings, Manual Entry, Toast)        -->
+  <!-- 5. MODALS (Opening Floats, Edit Settings, New Shop, Manual Entry)     -->
   <!-- ===================================================================== -->
 
   <!-- Modal: Set Morning Opening Floats -->
@@ -927,7 +1053,7 @@
         <button onclick="closeFloatModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
       <p class="text-xs text-slate-500 mb-5">
-        Enter starting physical cash and telco wallet floats for <span id="floatModalDate" class="font-bold text-slate-700">today</span>.
+        Enter starting physical cash and telco wallet floats for <strong id="floatModalShopLabel" class="text-slate-800"></strong> on <span id="floatModalDate" class="font-bold text-slate-700">today</span>.
       </p>
       <div class="space-y-3.5">
         <div>
@@ -954,27 +1080,17 @@
     </div>
   </div>
 
-  <!-- Modal: Shop Settings (Includes Switching / Creating Real Shop ID) -->
+  <!-- Modal: Edit Current Shop Settings & Delegate Admin Rights -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-extrabold text-slate-900">Shop Terminal Settings</h3>
+        <h3 class="text-lg font-extrabold text-slate-900">Shop Settings & Admin Rights</h3>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
       <div class="space-y-4">
-        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-          <label for="setShopIdInput" class="block text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-1">
-            Shop Code / ID (Change to move off demo_shop)
-          </label>
-          <input
-            type="text"
-            id="setShopIdInput"
-            placeholder="e.g. focused_wise_01"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white font-mono text-sm font-bold text-slate-900"
-          />
-          <p class="text-[11px] text-emerald-800 mt-1">
-            Letters, numbers, and underscores only. Switching to a new code starts a fresh live shop.
-          </p>
+        <div class="p-3 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500">Active Shop ID:</span>
+          <span id="setShopIdReadonly" class="font-mono text-xs font-extrabold text-slate-900"></span>
         </div>
 
         <div>
@@ -987,7 +1103,7 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Attendant 4-Digit PIN</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Shop Staff 4-Digit PIN</label>
             <input type="text" id="setPinInput" maxlength="4" pattern="\d{4}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900" />
           </div>
           <div>
@@ -995,12 +1111,35 @@
             <input type="number" id="setElevyInput" step="0.01" min="0" max="10" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900" />
           </div>
         </div>
-        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+
+        <!-- SUPER ADMIN ONLY: Delegate Temporary Admin Rights to Shop Staff -->
+        <div id="delegateAdminRightsBox" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-amber-950">Grant Admin Rights to Shop Staff</div>
+            <div class="text-[11px] text-amber-800">Allows staff with the 4-digit PIN on this shop to edit floats & settings (cannot switch/create shops).</div>
+          </div>
+          <input type="checkbox" id="setDelegateAdminCheckbox" class="w-5 h-5 accent-amber-600 rounded cursor-pointer shrink-0" />
+        </div>
+
+        <!-- SUPER ADMIN ONLY: Subscription Active Status -->
+        <div id="subscriptionActiveBox" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
           <div>
             <div class="text-xs font-bold text-slate-800">Subscription Active Status</div>
-            <div class="text-[11px] text-slate-500">Toggle off to test SaaS lock screen</div>
+            <div class="text-[11px] text-slate-500">Toggle off to pause this shop terminal</div>
           </div>
           <input type="checkbox" id="setActiveCheckbox" class="w-5 h-5 accent-emerald-600 rounded cursor-pointer" />
+        </div>
+
+        <!-- SUPER ADMIN ONLY: Master Super Admin PIN Update -->
+        <div id="masterPinUpdateBox" class="hidden pt-3 border-t border-slate-200 space-y-2">
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Master Super Admin PIN</label>
+          <input
+            type="text"
+            id="setMasterSuperAdminPinInput"
+            placeholder="WISE2026"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900 uppercase"
+          />
+          <p class="text-[11px] text-slate-400">Controls shop creation, shop switching, and granting admin rights across all branches.</p>
         </div>
       </div>
       <div class="mt-6 flex gap-3">
@@ -1010,7 +1149,66 @@
     </div>
   </div>
 
-  <!-- Modal: Manual Walk-In Counter Entry (Includes Sender & Receiver Names) -->
+  <!-- Modal: Create Brand-New Isolated Shop (SUPER ADMIN ONLY) -->
+  <div id="newShopModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Create New Isolated Shop</h3>
+        <button onclick="closeNewShopModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">
+        Super Admin only: each new shop gets its own separate floats, queue, ledger, and 4-digit staff PIN.
+      </p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Unique Shop Code / ID *</label>
+          <input
+            type="text"
+            id="newShopCodeInput"
+            placeholder="e.g. focused_wise_1"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900"
+          />
+          <p class="text-[11px] text-slate-400 mt-1">Lowercase letters, numbers, and underscores only (no spaces).</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Shop Display Name *</label>
+          <input
+            type="text"
+            id="newShopDisplayNameInput"
+            placeholder="e.g. FOCUSED WISE VENTURES 1"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Owner WhatsApp</label>
+            <input
+              type="tel"
+              id="newShopWhatsAppInput"
+              placeholder="233240000000"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Shop Staff 4-Digit PIN</label>
+            <input
+              type="text"
+              id="newShopPinInput"
+              maxlength="4"
+              value="1234"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold text-slate-900"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button onclick="closeNewShopModal()" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Cancel</button>
+        <button onclick="createBrandNewShop()" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Create & Open Shop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Manual Walk-In Counter Entry -->
   <div id="walkInModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
@@ -1078,7 +1276,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 6. APPLICATION SCRIPT (Modular Firebase v10 + LocalStorage Engine)    -->
+  <!-- 6. APPLICATION SCRIPT (Modular Firebase v10 + Role Permissions)       -->
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1094,6 +1292,8 @@
       appId: "1:936723315065:web:16f2682888a2e569ff17a8",
       measurementId: "G-4QL9BXT3NV"
     };
+
+    const DEFAULT_SUPER_ADMIN_PIN = "WISE2026";
 
     const TARIFF_CONFIG = {
       eLevyRate: 0,
@@ -1217,6 +1417,7 @@
         shopName: code === 'demo_shop' ? "Kwame's Express MoMo Point" : code.replace(/[_-]+/g, ' ').toUpperCase(),
         pin: "1234",
         active: true,
+        delegateAdminRights: false,
         ownerWhatsApp: "233240000000",
         eLevyRate: TARIFF_CONFIG.eLevyRate
       };
@@ -1226,6 +1427,9 @@
       shopId: initialShopId,
       mode: initialMode,
       todayKey: getTodayDateKey(),
+      superAdminPin: localStorage.getItem('momo_super_admin_pin') || DEFAULT_SUPER_ADMIN_PIN,
+      isSuperAdmin: sessionStorage.getItem('momo_is_super_admin') === 'true',
+      availableShops: {},
       settings: getDefaultSettingsForShop(initialShopId || 'demo_shop'),
       floats: getDefaultFloatsForShop(initialShopId || 'demo_shop'),
       transactions: {},
@@ -1236,6 +1440,7 @@
       },
       attendant: {
         unlocked: false,
+        loginRoleMode: 'staff',
         pinBuffer: '',
         soundEnabled: false,
         knownPendingIds: new Set(),
@@ -1245,6 +1450,10 @@
     };
     window.state = state;
 
+    function canManageCurrentShopAdmin() {
+      return state.isSuperAdmin || state.settings.delegateAdminRights === true;
+    }
+
     let activeStorageListener = null;
     let activeFirebaseRefs = [];
 
@@ -1252,7 +1461,7 @@
       return `momo_shop_${state.shopId}_${branch}`;
     }
 
-    function cleanupListeners() {
+    function cleanupShopListeners() {
       if (activeStorageListener) {
         window.removeEventListener('storage', activeStorageListener);
         activeStorageListener = null;
@@ -1263,8 +1472,196 @@
       }
     }
 
+    // Listen for Super Admin config & Shops registry
+    function initGlobalAdminAndRegistryListeners() {
+      if (isFirebaseConfigured) {
+        const superAdminRef = ref(db, 'config/superAdmin');
+        onValue(superAdminRef, (snap) => {
+          if (snap.exists() && snap.val().pin) {
+            state.superAdminPin = String(snap.val().pin).trim().toUpperCase();
+            localStorage.setItem('momo_super_admin_pin', state.superAdminPin);
+          } else {
+            state.superAdminPin = DEFAULT_SUPER_ADMIN_PIN;
+            set(superAdminRef, { pin: DEFAULT_SUPER_ADMIN_PIN });
+          }
+        });
+
+        const allShopsRef = ref(db, 'shops');
+        onValue(allShopsRef, (snap) => {
+          const registry = {};
+          if (snap.exists()) {
+            const raw = snap.val();
+            Object.keys(raw).forEach(code => {
+              const s = raw[code]?.settings || {};
+              registry[code] = {
+                code,
+                shopName: s.shopName || code.replace(/[_-]+/g, ' ').toUpperCase()
+              };
+            });
+          }
+          if (state.shopId && !registry[state.shopId]) {
+            registry[state.shopId] = {
+              code: state.shopId,
+              shopName: state.settings.shopName || state.shopId
+            };
+          }
+          state.availableShops = registry;
+          renderRoleGatedControls();
+        });
+      } else {
+        scanLocalShopsRegistry();
+      }
+    }
+
+    function scanLocalShopsRegistry() {
+      const registry = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        const match = key && key.match(/^momo_shop_(.+)_settings$/);
+        if (match) {
+          const code = match[1];
+          try {
+            const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+            registry[code] = {
+              code,
+              shopName: parsed.shopName || code.replace(/[_-]+/g, ' ').toUpperCase()
+            };
+          } catch (e) {}
+        }
+      }
+      if (state.shopId && !registry[state.shopId]) {
+        registry[state.shopId] = {
+          code: state.shopId,
+          shopName: state.settings.shopName || state.shopId
+        };
+      }
+      state.availableShops = registry;
+      renderRoleGatedControls();
+    }
+
+    function renderRoleGatedControls() {
+      const isSuper = state.isSuperAdmin;
+      const canShopAdmin = canManageCurrentShopAdmin();
+
+      // 1. Role Badge on Dashboard Header
+      const roleBadge = document.getElementById('dashRoleBadge');
+      if (roleBadge) {
+        if (isSuper) {
+          roleBadge.textContent = "Super Admin";
+          roleBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950";
+        } else if (state.settings.delegateAdminRights) {
+          roleBadge.textContent = "Shop Admin (Temp)";
+          roleBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/40";
+        } else {
+          roleBadge.textContent = "Attendant";
+          roleBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-800 text-slate-300 border border-slate-700";
+        }
+      }
+
+      // 2. Super Admin Exclusive Top-Bar Controls (Switch Shop & + New Shop)
+      const switcherWrap = document.getElementById('superAdminShopSwitcherWrap');
+      const newShopBtn = document.getElementById('superAdminNewShopBtn');
+      const pinGateAllShopsLink = document.getElementById('pinGateAllShopsLink');
+      const lockScreenSwitchShopBtn = document.getElementById('lockScreenSwitchShopBtn');
+
+      if (switcherWrap) switcherWrap.classList.toggle('hidden', !isSuper);
+      if (newShopBtn) newShopBtn.classList.toggle('hidden', !isSuper);
+      if (pinGateAllShopsLink) pinGateAllShopsLink.classList.toggle('hidden', !isSuper);
+      if (lockScreenSwitchShopBtn) lockScreenSwitchShopBtn.classList.toggle('hidden', !isSuper);
+
+      // 3. Delegated Shop Admin or Super Admin Controls (Settings & Opening Floats)
+      const dashSettingsBtn = document.getElementById('dashSettingsBtn');
+      const setOpeningFloatsBtn = document.getElementById('setOpeningFloatsBtn');
+      if (dashSettingsBtn) dashSettingsBtn.classList.toggle('hidden', !canShopAdmin);
+      if (setOpeningFloatsBtn) setOpeningFloatsBtn.classList.toggle('hidden', !canShopAdmin);
+
+      // 4. Populate Super Admin Shop Switcher Dropdown
+      const entries = Object.values(state.availableShops).sort((a, b) => a.shopName.localeCompare(b.shopName));
+      const dashSelect = document.getElementById('dashShopSwitcher');
+      if (dashSelect && isSuper) {
+        const list = entries.length > 0
+          ? entries
+          : [{ code: state.shopId, shopName: state.settings.shopName || state.shopId }];
+        dashSelect.innerHTML = list.map(item => `
+          <option value="${escapeHTML(item.code)}" ${item.code === state.shopId ? 'selected' : ''} class="bg-slate-900 text-white">
+            ${escapeHTML(item.shopName)} (${escapeHTML(item.code)})
+          </option>
+        `).join('');
+      }
+
+      // 5. Landing Portal Super Admin View
+      const landingBadge = document.getElementById('landingSuperAdminBadge');
+      const landingUnlockBox = document.getElementById('landingSuperAdminUnlockBox');
+      const landingExistingBox = document.getElementById('landingExistingShopsBox');
+      const landingSelect = document.getElementById('landingShopSelect');
+
+      if (landingBadge) landingBadge.classList.toggle('hidden', !isSuper);
+      if (landingUnlockBox) landingUnlockBox.classList.toggle('hidden', isSuper);
+      if (landingExistingBox) landingExistingBox.classList.toggle('hidden', !isSuper || entries.length === 0);
+
+      if (landingSelect && isSuper && entries.length > 0) {
+        landingSelect.innerHTML = `<option value="">-- Choose an existing shop --</option>` + entries.map(item => `
+          <option value="${escapeHTML(item.code)}">
+            ${escapeHTML(item.shopName)} (${escapeHTML(item.code)})
+          </option>
+        `).join('');
+      }
+    }
+
+    window.unlockSuperAdminFromLanding = function() {
+      const entered = String(document.getElementById('landingSuperAdminPinInput').value || '').trim().toUpperCase();
+      if (!entered || entered !== String(state.superAdminPin).toUpperCase()) {
+        showToast("Invalid Super Admin PIN");
+        return;
+      }
+      state.isSuperAdmin = true;
+      sessionStorage.setItem('momo_is_super_admin', 'true');
+      document.getElementById('landingSuperAdminPinInput').value = '';
+      renderRoleGatedControls();
+      showToast("Super Admin Unlocked");
+    };
+
+    window.lockSuperAdminSession = function() {
+      state.isSuperAdmin = false;
+      sessionStorage.removeItem('momo_is_super_admin');
+      renderRoleGatedControls();
+      showToast("Super Admin Locked");
+    };
+
+    window.onLandingShopDropdownChange = function() {
+      const val = document.getElementById('landingShopSelect').value;
+      if (val) {
+        document.getElementById('shopIdInput').value = val;
+      }
+    };
+
+    window.switchShopFromDropdown = function(targetCode) {
+      if (!state.isSuperAdmin) {
+        showToast("Super Admin access required to switch shops");
+        return;
+      }
+      const cleanCode = sanitizeShopCode(targetCode);
+      if (!cleanCode || cleanCode === state.shopId) return;
+      navigateToShop(cleanCode, state.mode);
+      showToast(`Switched to shop: ${cleanCode}`);
+    };
+
+    window.returnToShopPortal = function() {
+      cleanupShopListeners();
+      state.shopId = '';
+      state.attendant.unlocked = false;
+      state.attendant.pinBuffer = '';
+      document.getElementById('subscriptionLockScreen').classList.add('hidden');
+      try {
+        if (window.location.protocol !== 'blob:') {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+      } catch (e) {}
+      renderActiveModeView();
+    };
+
     function initDataStore() {
-      cleanupListeners();
+      cleanupShopListeners();
 
       const syncText = isFirebaseConfigured ? "Live Cloud Sync" : "Local Demo Sync";
       const kBadge = document.getElementById('kioskSyncBadge');
@@ -1322,6 +1719,7 @@
           if (e.key && e.key.startsWith(`momo_shop_${state.shopId}_`)) {
             loadFromLocalStorage();
           }
+          scanLocalShopsRegistry();
         };
         window.addEventListener('storage', activeStorageListener);
       }
@@ -1356,6 +1754,7 @@
       const savedTx = localStorage.getItem(getLocalKey('transactions'));
       state.transactions = savedTx ? JSON.parse(savedTx) : {};
 
+      scanLocalShopsRegistry();
       handleIncomingTransactionsAudioCheck();
       onStateUpdated();
     }
@@ -1366,7 +1765,18 @@
         await set(ref(db, `shops/${state.shopId}/settings`), state.settings);
       } else {
         localStorage.setItem(getLocalKey('settings'), JSON.stringify(state.settings));
+        scanLocalShopsRegistry();
         onStateUpdated();
+      }
+    }
+
+    async function persistSuperAdminPin(newMasterPin) {
+      const cleaned = String(newMasterPin || '').trim().toUpperCase();
+      if (cleaned.length < 4) return;
+      state.superAdminPin = cleaned;
+      localStorage.setItem('momo_super_admin_pin', cleaned);
+      if (isFirebaseConfigured) {
+        await set(ref(db, 'config/superAdmin'), { pin: cleaned });
       }
     }
 
@@ -1511,7 +1921,7 @@
 
     function onStateUpdated() {
       const lockOverlay = document.getElementById('subscriptionLockScreen');
-      if (state.settings.active === false) {
+      if (state.shopId && state.settings.active === false) {
         document.getElementById('lockedShopIdLabel').textContent = state.settings.shopName || state.shopId;
         document.getElementById('lockedShopIdCode').textContent = state.shopId;
         lockOverlay.classList.remove('hidden');
@@ -1523,6 +1933,16 @@
       document.getElementById('dashShopName').textContent = state.settings.shopName;
       document.getElementById('dashShopIdText').textContent = state.shopId;
       document.getElementById('pinGateShopName').textContent = state.settings.shopName;
+      document.getElementById('pinGateShopId').textContent = state.shopId;
+
+      if (state.shopId) {
+        state.availableShops[state.shopId] = {
+          code: state.shopId,
+          shopName: state.settings.shopName || state.shopId
+        };
+      }
+
+      renderRoleGatedControls();
 
       if (state.mode === 'client') {
         updateKioskSummary();
@@ -1531,9 +1951,21 @@
       }
     }
 
-    window.adminReactivateDemo = async function() {
-      await persistSettings({ active: true });
-      showToast("Terminal subscription reactivated");
+    window.adminReactivateWithPin = async function() {
+      if (state.isSuperAdmin) {
+        await persistSettings({ active: true });
+        showToast("Terminal reactivated by Super Admin");
+        return;
+      }
+      const entered = window.prompt("Enter Super Admin Master PIN to reactivate terminal:");
+      if (entered && entered.trim().toUpperCase() === String(state.superAdminPin).toUpperCase()) {
+        state.isSuperAdmin = true;
+        sessionStorage.setItem('momo_is_super_admin', 'true');
+        await persistSettings({ active: true });
+        showToast("Terminal reactivated by Super Admin");
+      } else if (entered !== null) {
+        showToast("Incorrect Super Admin PIN");
+      }
     };
 
     let countdownTimerInterval = null;
@@ -1809,6 +2241,50 @@
       selectTransferRoute('ON_NET');
     };
 
+    // =====================================================================
+    // LOGIN GATE: STAFF PIN vs SUPER ADMIN MASTER PIN
+    // =====================================================================
+    window.switchLoginRoleMode = function(roleMode) {
+      state.attendant.loginRoleMode = roleMode;
+      const staffTab = document.getElementById('loginRoleTab_staff');
+      const superTab = document.getElementById('loginRoleTab_superadmin');
+      const staffPanel = document.getElementById('staffKeypadPanel');
+      const superPanel = document.getElementById('superAdminLoginPanel');
+
+      if (roleMode === 'superadmin') {
+        superTab.className = "py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-amber-400 shadow-sm transition";
+        staffTab.className = "py-2 rounded-lg text-xs font-extrabold text-slate-500 hover:text-slate-900 transition";
+        staffPanel.classList.add('hidden');
+        superPanel.classList.remove('hidden');
+        document.getElementById('superAdminErrorText').textContent = '';
+        setTimeout(() => document.getElementById('superAdminPinField')?.focus(), 50);
+      } else {
+        staffTab.className = "py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm transition";
+        superTab.className = "py-2 rounded-lg text-xs font-extrabold text-slate-500 hover:text-slate-900 transition";
+        superPanel.classList.add('hidden');
+        staffPanel.classList.remove('hidden');
+        document.getElementById('pinErrorText').textContent = '';
+      }
+    };
+
+    window.verifySuperAdminLogin = function() {
+      const entered = String(document.getElementById('superAdminPinField').value || '').trim().toUpperCase();
+      if (entered && entered === String(state.superAdminPin).toUpperCase()) {
+        state.isSuperAdmin = true;
+        state.attendant.unlocked = true;
+        sessionStorage.setItem('momo_is_super_admin', 'true');
+        sessionStorage.setItem(`momo_unlocked_${state.shopId}`, 'true');
+        document.getElementById('superAdminPinField').value = '';
+        document.getElementById('attendantPinGate').classList.add('hidden');
+        document.getElementById('attendantMainContent').classList.remove('hidden');
+        renderRoleGatedControls();
+        renderAttendantDashboard();
+        showToast("Unlocked as Super Admin");
+      } else {
+        document.getElementById('superAdminErrorText').textContent = "Incorrect Super Admin Master PIN.";
+      }
+    };
+
     window.pressPinDigit = function(digit) {
       if (state.attendant.pinBuffer.length >= 4) return;
       state.attendant.pinBuffer += digit;
@@ -1848,9 +2324,10 @@
         sessionStorage.setItem(`momo_unlocked_${state.shopId}`, 'true');
         document.getElementById('attendantPinGate').classList.add('hidden');
         document.getElementById('attendantMainContent').classList.remove('hidden');
+        renderRoleGatedControls();
         renderAttendantDashboard();
       } else {
-        document.getElementById('pinErrorText').textContent = "Incorrect PIN. Try again.";
+        document.getElementById('pinErrorText').textContent = "Incorrect Shop PIN. Try again.";
         state.attendant.pinBuffer = '';
         updatePinDots();
       }
@@ -1859,8 +2336,12 @@
     window.lockAttendantDashboard = function() {
       state.attendant.unlocked = false;
       state.attendant.pinBuffer = '';
+      state.isSuperAdmin = false;
       sessionStorage.removeItem(`momo_unlocked_${state.shopId}`);
+      sessionStorage.removeItem('momo_is_super_admin');
       updatePinDots();
+      switchLoginRoleMode('staff');
+      renderRoleGatedControls();
       document.getElementById('attendantMainContent').classList.add('hidden');
       document.getElementById('attendantPinGate').classList.remove('hidden');
     };
@@ -2349,6 +2830,11 @@
     };
 
     window.openFloatModal = function() {
+      if (!canManageCurrentShopAdmin()) {
+        showToast("Admin rights required to edit opening floats");
+        return;
+      }
+      document.getElementById('floatModalShopLabel').textContent = `${state.settings.shopName} (${state.shopId})`;
       document.getElementById('floatModalDate').textContent = state.todayKey;
       document.getElementById('inputOpenCash').value = state.floats.cash;
       document.getElementById('inputOpenMtn').value = state.floats.MTN;
@@ -2362,6 +2848,7 @@
     };
 
     window.saveOpeningFloats = async function() {
+      if (!canManageCurrentShopAdmin()) return;
       await persistFloats({
         cash: parseFloat(document.getElementById('inputOpenCash').value) || 0,
         MTN: parseFloat(document.getElementById('inputOpenMtn').value) || 0,
@@ -2374,12 +2861,24 @@
     };
 
     window.openSettingsModal = function() {
-      document.getElementById('setShopIdInput').value = state.shopId;
+      if (!canManageCurrentShopAdmin()) {
+        showToast("Admin rights required to open Settings");
+        return;
+      }
+      document.getElementById('setShopIdReadonly').textContent = state.shopId;
       document.getElementById('setShopNameInput').value = state.settings.shopName;
       document.getElementById('setOwnerWhatsAppInput').value = state.settings.ownerWhatsApp || '';
       document.getElementById('setPinInput').value = state.settings.pin || '1234';
       document.getElementById('setElevyInput').value = state.settings.eLevyRate ?? 0;
       document.getElementById('setActiveCheckbox').checked = state.settings.active !== false;
+      document.getElementById('setDelegateAdminCheckbox').checked = state.settings.delegateAdminRights === true;
+      document.getElementById('setMasterSuperAdminPinInput').value = state.superAdminPin;
+
+      // Show Super-Admin-only sections only when Super Admin is active
+      document.getElementById('delegateAdminRightsBox').classList.toggle('hidden', !state.isSuperAdmin);
+      document.getElementById('subscriptionActiveBox').classList.toggle('hidden', !state.isSuperAdmin);
+      document.getElementById('masterPinUpdateBox').classList.toggle('hidden', !state.isSuperAdmin);
+
       document.getElementById('settingsModal').classList.remove('hidden');
     };
 
@@ -2388,10 +2887,11 @@
     };
 
     window.saveShopSettings = async function() {
-      const nextShopCode = sanitizeShopCode(document.getElementById('setShopIdInput').value) || state.shopId;
+      if (!canManageCurrentShopAdmin()) return;
+
       const pinVal = document.getElementById('setPinInput').value.trim();
       if (!/^\d{4}$/.test(pinVal)) {
-        showToast("PIN must be exactly 4 digits");
+        showToast("Shop Staff PIN must be exactly 4 digits");
         return;
       }
 
@@ -2399,36 +2899,94 @@
         shopName: document.getElementById('setShopNameInput').value.trim() || state.settings.shopName,
         ownerWhatsApp: document.getElementById('setOwnerWhatsAppInput').value.replace(/\D/g, '') || '233240000000',
         pin: pinVal,
-        eLevyRate: parseFloat(document.getElementById('setElevyInput').value) || 0,
-        active: document.getElementById('setActiveCheckbox').checked
+        eLevyRate: parseFloat(document.getElementById('setElevyInput').value) || 0
       };
 
-      const isSwitchingShop = nextShopCode !== state.shopId;
-      closeSettingsModal();
+      if (state.isSuperAdmin) {
+        updatedFields.active = document.getElementById('setActiveCheckbox').checked;
+        updatedFields.delegateAdminRights = document.getElementById('setDelegateAdminCheckbox').checked;
 
-      if (isSwitchingShop) {
-        state.shopId = nextShopCode;
-        state.attendant.unlocked = true;
-        sessionStorage.setItem(`momo_unlocked_${nextShopCode}`, 'true');
-        state.attendant.initialLoadDone = false;
-        state.attendant.knownPendingIds = new Set();
-
-        try {
-          if (window.location.protocol !== 'blob:') {
-            const nextUrl = `${window.location.pathname}?shop=${encodeURIComponent(nextShopCode)}&mode=${state.mode}`;
-            window.history.replaceState({ shop: nextShopCode, mode: state.mode }, '', nextUrl);
-          }
-        } catch (e) {}
-
-        initDataStore();
-        await persistSettings(updatedFields);
-        await persistFloats({ cash: 0, MTN: 0, Telecel: 0, AT: 0 });
-        renderActiveModeView();
-        showToast(`Switched to shop: ${nextShopCode}`);
-      } else {
-        await persistSettings(updatedFields);
-        showToast("Shop settings saved");
+        const newMasterPin = document.getElementById('setMasterSuperAdminPinInput').value.trim().toUpperCase();
+        if (newMasterPin.length >= 4 && newMasterPin !== state.superAdminPin) {
+          await persistSuperAdminPin(newMasterPin);
+        }
       }
+
+      closeSettingsModal();
+      await persistSettings(updatedFields);
+      showToast(`Settings saved for ${state.shopId}`);
+    };
+
+    window.openNewShopModal = function() {
+      if (!state.isSuperAdmin) {
+        showToast("Only Super Admin can create a new shop");
+        return;
+      }
+      document.getElementById('newShopCodeInput').value = '';
+      document.getElementById('newShopDisplayNameInput').value = '';
+      document.getElementById('newShopWhatsAppInput').value = state.settings.ownerWhatsApp || '233240000000';
+      document.getElementById('newShopPinInput').value = '1234';
+      document.getElementById('newShopModal').classList.remove('hidden');
+    };
+
+    window.closeNewShopModal = function() {
+      document.getElementById('newShopModal').classList.add('hidden');
+    };
+
+    window.createBrandNewShop = async function() {
+      if (!state.isSuperAdmin) {
+        showToast("Only Super Admin can create a new shop");
+        return;
+      }
+      const newCode = sanitizeShopCode(document.getElementById('newShopCodeInput').value);
+      const displayName = document.getElementById('newShopDisplayNameInput').value.trim();
+      const ownerWhatsApp = document.getElementById('newShopWhatsAppInput').value.replace(/\D/g, '') || '233240000000';
+      const pinVal = document.getElementById('newShopPinInput').value.trim();
+
+      if (!newCode) {
+        showToast("Please enter a valid Shop Code");
+        return;
+      }
+      if (!displayName) {
+        showToast("Please enter a Shop Display Name");
+        return;
+      }
+      if (!/^\d{4}$/.test(pinVal)) {
+        showToast("Shop Staff PIN must be exactly 4 digits");
+        return;
+      }
+      if (state.availableShops[newCode]) {
+        showToast(`Shop "${newCode}" already exists — use the Shop dropdown to open it`);
+        return;
+      }
+
+      closeNewShopModal();
+
+      state.shopId = newCode;
+      state.attendant.unlocked = true;
+      sessionStorage.setItem(`momo_unlocked_${newCode}`, 'true');
+      state.attendant.initialLoadDone = false;
+      state.attendant.knownPendingIds = new Set();
+
+      try {
+        if (window.location.protocol !== 'blob:') {
+          const nextUrl = `${window.location.pathname}?shop=${encodeURIComponent(newCode)}&mode=${state.mode}`;
+          window.history.replaceState({ shop: newCode, mode: state.mode }, '', nextUrl);
+        }
+      } catch (e) {}
+
+      initDataStore();
+      await persistSettings({
+        shopName: displayName,
+        ownerWhatsApp,
+        pin: pinVal,
+        eLevyRate: 0,
+        active: true,
+        delegateAdminRights: false
+      });
+      await persistFloats({ cash: 0, MTN: 0, Telecel: 0, AT: 0 });
+      renderActiveModeView();
+      showToast(`Created & opened shop: ${displayName}`);
     };
 
     window.openQuickWalkInModal = function() {
@@ -2564,7 +3122,8 @@
       } catch (e) {}
 
       if (isShopChanging) {
-        state.attendant.unlocked = false;
+        // Keep Super Admin unlocked across shop switches; require PIN for regular staff
+        state.attendant.unlocked = state.isSuperAdmin;
         state.attendant.pinBuffer = '';
         state.attendant.initialLoadDone = false;
         state.attendant.knownPendingIds = new Set();
@@ -2598,6 +3157,7 @@
 
       if (!state.shopId) {
         document.getElementById('landingView').classList.remove('hidden');
+        renderRoleGatedControls();
         return;
       }
 
@@ -2610,23 +3170,29 @@
       } else {
         document.getElementById('attendantView').classList.remove('hidden');
         document.getElementById('dashShopIdText').textContent = state.shopId;
+        document.getElementById('pinGateShopId').textContent = state.shopId;
 
-        if (sessionStorage.getItem(`momo_unlocked_${state.shopId}`) === 'true' || state.attendant.unlocked) {
+        if (state.isSuperAdmin || sessionStorage.getItem(`momo_unlocked_${state.shopId}`) === 'true' || state.attendant.unlocked) {
           state.attendant.unlocked = true;
           document.getElementById('attendantPinGate').classList.add('hidden');
           document.getElementById('attendantMainContent').classList.remove('hidden');
+          renderRoleGatedControls();
           renderAttendantDashboard();
         } else {
           document.getElementById('attendantPinGate').classList.remove('hidden');
           document.getElementById('attendantMainContent').classList.add('hidden');
+          switchLoginRoleMode(state.attendant.loginRoleMode || 'staff');
           updatePinDots();
         }
       }
     }
 
     function initApp() {
+      initGlobalAdminAndRegistryListeners();
+
       if (!state.shopId) {
         document.getElementById('landingView').classList.remove('hidden');
+        renderRoleGatedControls();
         return;
       }
 
